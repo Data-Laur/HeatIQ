@@ -1,0 +1,134 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChevronDown } from 'lucide-react'
+import { api } from '../api/client'
+import { useAsync } from '../hooks/useAsync'
+import { useDebounced } from '../hooks/useDebounced'
+import { fmt } from '../lib/format'
+import { ErrorNote, Kpi, Loading, TooltipShell } from './ui'
+import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
+
+// Presentation-only metadata. Bounds and defaults are NOT here: they come
+// from the API (`/api/business-case/defaults`, generated from the Pydantic
+// model), so frontend and backend validation can never disagree.
+const SLIDERS = [
+  { key: 'capture_fraction', label: 'Heat capture', step: 0.01, show: (v) => fmt.pct(v * 100) },
+  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWh` },
+  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWh` },
+  { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
+  { key: 'capex_usd_per_kw', label: 'Capex per kW', step: 10, show: (v) => `$${v}/kW` },
+  { key: 'discount_rate', label: 'Discount rate', step: 0.005, show: (v) => fmt.pct(v * 100, 1) },
+  { key: 'lifetime_years', label: 'Project life', step: 1, show: (v) => `${v} yr` },
+  { key: 'opex_pct_of_capex', label: 'O&M (% capex/yr)', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
+  { key: 'aux_power_fraction', label: 'Pumping energy', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
+  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} t/MWh`, advanced: true },
+  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.01, show: (v) => `${fmt.n(v)} t/MWh`, advanced: true },
+]
+
+function Slider({ spec, bounds, value, onChange }) {
+  const id = `slider-${spec.key}`
+  return (
+    <div>
+      <div className="flex items-baseline justify-between text-xs">
+        <label htmlFor={id} className="text-ink-muted">{spec.label}</label>
+        <span className="font-medium tabular-nums text-ink">{spec.show(value)}</span>
+      </div>
+      <input id={id} type="range" className="mt-1 w-full" min={bounds.minimum} max={bounds.maximum}
+        step={spec.step} value={value} onChange={(e) => onChange(spec.key, Number(e.target.value))} />
+    </div>
+  )
+}
+
+/**
+ * Sliders -> debounced POST /api/business-case -> KPIs + cumulative cashflow.
+ * `onResult` lifts the latest result up to the page so the PDF export can
+ * include it.
+ */
+export default function BusinessCasePanel({ datasetId, onResult }) {
+  const defaults = useAsync(() => api.businessCaseDefaults(), [])
+  // Only the sliders the user has MOVED are stored; everything else is
+  // derived from the server defaults. Deriving instead of copying defaults
+  // into state avoids a "sync state in an effect" render loop.
+  const [overrides, setOverrides] = useState({})
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const values = useMemo(() => {
+    if (!defaults.data) return null
+    const props = defaults.data.properties
+    return { ...Object.fromEntries(Object.keys(props).map((k) => [k, props[k].default])), ...overrides }
+  }, [defaults.data, overrides])
+
+  const debounced = useDebounced(values, 250)
+  const result = useAsync(
+    (signal) => api.businessCase(datasetId, debounced, signal),
+    [datasetId, JSON.stringify(debounced)],
+    { enabled: !!debounced },
+  )
+  useEffect(() => {
+    if (result.data) onResult?.(result.data)
+  }, [result.data, onResult])
+
+  const setOne = (k, v) => setOverrides((s) => ({ ...s, [k]: v }))
+  const r = result.data
+  const breakEven = useMemo(() => r?.cashflow.find((c) => c.cumulative >= 0)?.year, [r])
+
+  if (defaults.error) return <ErrorNote error={defaults.error} />
+  if (!values) return <Loading />
+  const props = defaults.data.properties
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,280px)_1fr]">
+      <div className="space-y-4">
+        {SLIDERS.filter((s) => !s.advanced).map((s) => (
+          <Slider key={s.key} spec={s} bounds={props[s.key]} value={values[s.key]} onChange={setOne} />
+        ))}
+        <button onClick={() => setShowAdvanced((v) => !v)}
+          className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink" aria-expanded={showAdvanced}>
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+          Advanced assumptions
+        </button>
+        {showAdvanced && SLIDERS.filter((s) => s.advanced).map((s) => (
+          <Slider key={s.key} spec={s} bounds={props[s.key]} value={values[s.key]} onChange={setOne} />
+        ))}
+      </div>
+
+      <div className={`min-w-0 transition-opacity ${result.loading ? 'opacity-60' : ''}`}>
+        <ErrorNote error={result.error} />
+        {r && (
+          <>
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <Kpi label="NPV" value={fmt.usd(r.npv_usd)} tone={r.npv_usd >= 0 ? 'good' : 'bad'}
+                hint={`${r.assumptions.lifetime_years} yr @ ${fmt.pct(r.assumptions.discount_rate * 100, 1)}`} />
+              <Kpi label="Payback" value={fmt.years(r.simple_payback_years)} hint={`Capex ${fmt.usd(r.capex_usd)}`} />
+              <Kpi label="Net / year" value={fmt.usd(r.annual_net_usd)} hint={`Revenue ${fmt.usd(r.annual_revenue_usd)}`} />
+              <Kpi label="CO₂ avoided" value={fmt.t(r.annual_co2_avoided_t)} hint="per year" tone="cool" />
+            </div>
+            <div className="mt-4 text-xs text-ink-muted">
+              Cumulative cash flow{breakEven != null ? `, break-even in year ${breakEven}` : ', no break-even within project life'}
+            </div>
+            <ResponsiveContainer width="100%" height={180}>
+              <AreaChart data={r.cashflow} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="year" {...axisProps} />
+                <YAxis tickFormatter={fmt.usd} width={56} {...axisProps} />
+                <ReferenceLine y={0} stroke="rgb(255 255 255 / 0.35)" />
+                <Tooltip cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+                  content={({ active, payload }) => active && payload?.length ? (
+                    <TooltipShell title={`Year ${payload[0].payload.year}`}
+                      rows={[['Cumulative', fmt.usd(payload[0].payload.cumulative), COLORS.model],
+                        ['This year', fmt.usd(payload[0].payload.net)]]} />
+                  ) : null} />
+                <Area type="monotone" dataKey="cumulative" stroke={COLORS.model} strokeWidth={2}
+                  fill={COLORS.model} fillOpacity={0.15} dot={false} isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+            <p className="mt-2 text-xs text-ink-muted">
+              {fmt.mwh(r.annual_heat_delivered_mwh)}/yr delivered · {fmt.pct(r.pct_hours_direct)} of hours direct-use ·
+              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MW (P95).
+              {r.annualization_factor > 1.2 && ` Annualized from ${fmt.n(8760 / r.annualization_factor, 0)} h of data; seasonal bias possible.`}
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

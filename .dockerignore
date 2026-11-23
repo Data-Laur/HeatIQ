@@ -1,0 +1,17 @@
+# Keep the Docker build context small: everything listed here is NOT sent to
+# the Docker daemon, which makes builds faster and avoids leaking local files.
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.venv
+frontend/dist
+backend/models/*
+.git
+.github
+.env
+data/raw
+# Raw sample files (~320 MB). Without these lines they'd be sent to the Docker
+# daemon on every build AND copied into the production image.
+data/samples/NUHEIC_Oslo_EQCAM_Dataset.csv
+data/samples/Tu Wien_Vienna_Dataset2_Combined.csv

@@ -1,0 +1,119 @@
+# CI/CD for HeatIQ.
+#
+#   every push / PR  -> lint + test backend, build frontend   (fast feedback)
+#   push to main     -> also build the prod image and push it to Azure
+#                       Container Registry (ACR), then (optionally) roll it
+#                       out to Azure Container Apps.
+#
+# "Merge to main" in GitHub terms = a `push` event on the main branch, so we
+# gate the publish job on `github.ref == 'refs/heads/main' && push`.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+# If you push twice quickly, cancel the first run instead of wasting minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Principle of least privilege: the default token can only read the repo.
+# The publish job below asks for the extra `id-token` permission it needs.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"     # same as the Docker image -- test what you ship
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      # `ruff format --check` fails if code isn't formatted, ending style debates
+      # in code review: the formatter decides, not people.
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # `npm ci` (not `npm install`) installs EXACTLY what package-lock.json
+      # says and fails if it's out of sync -- reproducible builds.
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  publish:
+    # Only after tests pass, and only for pushes to main.
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production          # lets you add required reviewers in GitHub settings
+    permissions:
+      contents: read
+      id-token: write                # needed for OIDC login to Azure (no stored passwords)
+    env:
+      # Set these as GitHub *variables* (Settings -> Secrets and variables ->
+      # Actions -> Variables). They're not secret, just configuration.
+      ACR_NAME: ${{ vars.ACR_NAME }}                    # e.g. heatiqacr
+      IMAGE: ${{ vars.ACR_NAME }}.azurecr.io/heatiq
+    steps:
+      - uses: actions/checkout@v4
+
+      # OIDC federated login: GitHub mints a short-lived token that Azure
+      # trusts for THIS repo + branch. No long-lived client secret to leak or
+      # rotate. Setup steps are in infra/azure/README.md.
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # Tag with the commit SHA (immutable: you can always tell exactly
+          # what's deployed, and roll back by redeploying an old SHA) AND
+          # `latest` (convenience pointer).
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          # Reuse layers between CI runs via the GitHub Actions cache.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Optional rollout. Skipped until you set the CONTAINERAPP_NAME variable,
+      # so the pipeline is useful (image in ACR) before the app exists.
+      - name: Deploy to Azure Container Apps
+        if: vars.CONTAINERAPP_NAME != ''
+        run: |
+          az containerapp update \
+            --name "${{ vars.CONTAINERAPP_NAME }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --image "$IMAGE:${{ github.sha }}"

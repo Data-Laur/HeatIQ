@@ -1,0 +1,5 @@
+# Dev/CI-only tools. Kept separate so they never bloat the production image.
+-r requirements.txt
+pytest==9.0.1
+httpx==0.28.1              # FastAPI's TestClient is built on httpx
+ruff==0.14.5
