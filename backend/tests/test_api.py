@@ -99,3 +99,12 @@ def test_forecast_with_shap(client):
 def test_frontier_scale_uses_global_model(client):
     r = client.post("/api/forecast", json={"dataset_id": "frontier", "horizon_hours": 6})
     assert r.json()["model"]["scope"] == "global"
+
+
+def test_simulated_flag_reaches_list_and_summary(client):
+    items = {d["id"]: d for d in client.get("/api/datasets").json()}
+    assert items["oslo-eqcam"]["simulated"] is True
+    assert items["synthetic-small"]["simulated"] is True
+    assert items["frontier"]["simulated"] is False  # real ORNL telemetry
+    summary = client.get("/api/datasets/synthetic-small").json()
+    assert summary["simulated"] is True

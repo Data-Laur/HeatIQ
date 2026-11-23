@@ -5,9 +5,9 @@ The API lists every sample at `GET /api/datasets` and marks each one
 
 | id | committed file | role | source |
 |---|---|---|---|
-| `frontier` | `frontier.csv` | **Provided by the project owner. Not in git yet.** | ORNL Frontier export |
-| `oslo-eqcam` | `oslo_eqcam.csv` (1.6 MB) | Working sample, air-cooled | Mapped from `NUHEIC_Oslo_EQCAM_Dataset.csv` |
-| `synthetic-small` | `synthetic_small_dc.csv` | Working sample, deterministic | `make data` |
+| `frontier` | `frontier.csv` (530 KB) | **Real telemetry.** The model trains on this file. | Mapped from `Frontier_Cooling_Data.csv` (6.3 MB, also committed) |
+| `oslo-eqcam` | `oslo_eqcam.csv` (1.6 MB) | Working sample, air-cooled. **Simulated dataset for demo purposes** | Mapped from `NUHEIC_Oslo_EQCAM_Dataset.csv` |
+| `synthetic-small` | `synthetic_small_dc.csv` | Working sample. **Simulated dataset for demo purposes** | `make data` |
 | `tuwien-vienna` | `tuwien_vienna_extract.csv` (370 KB) | **Schema-mismatch demo**: rejected on purpose | First 3,000 rows of `Tu Wien_Vienna_Dataset2_Combined.csv` |
 
 The two raw files (`NUHEIC_Oslo_EQCAM_Dataset.csv` at 135 MB and
@@ -39,10 +39,46 @@ temperatures) don't qualify, and names the recommended extras.
 
 ## Frontier (ORNL)
 
-The model trains on this file (`make train`). Until it is present, training
-falls back to synthetic data at Frontier scale. That fallback is recorded in
-the model metadata and shown in the UI. If the file is over about 50 MB, use
-Git LFS, or keep it out of git and mount it at runtime.
+This is real 10-minute telemetry from Frontier for calendar year 2023: three
+cooling sub-loops plus totals, compute and accessory power, and PUE. The
+global model trains on the mapped file (`make train`).
+
+To regenerate `frontier.csv`, run this from `backend/`:
+
+```bash
+python -m app.data.prepare_frontier ../data/samples/Frontier_Cooling_Data.csv
+```
+
+| HeatIQ | Frontier source | reasoning |
+|---|---|---|
+| `compute_power_mw` | `Frontier Compute Power` | Direct (MW). |
+| `accessory_power_mw` | `Frontier Facility accessory Power` | Direct. Compute + accessory equals Total, verified. |
+| `supply_temp_c` | `Overall-average Coolant Return Temp` | **Return, not supply.** See below. |
+| `total_flow_gpm` | `Overall Coolant FLow` | Direct. |
+| `total_waste_heat_mw` | `Overall_WasteHeat` | Metered. Equals the sum of the sub-loops, verified. |
+
+**Why the return temperature?** HeatIQ's `supply_temp_c` means "the
+temperature of the heat offered to a recovery system." At Frontier that is the
+hot water returning from the machine: about 31 °C on average, and at or above
+30 °C in 70% of hours. Frontier's "Coolant Supply Temp" is the cold water
+going in: about 20 °C, and never at or above 30 °C. The return column is already
+flow-weighted across the sub-loops.
+
+**Cleaning steps:**
+
+- **Timestamps are US Eastern wall-clock time**, so the mapper converts them to UTC. The 02:00 hour is missing on 2023-03-12.
+- **Cooling-meter dropout:** 122 rows on 2023-04-01 and 04-02 read zero flow and zero heat while compute was still running. They are treated as missing.
+
+**Model accuracy is realistic, not flattering.**
+
+| measure | R² |
+|---|---|
+| Time-based holdout (late Oct – Dec), what the app reports | **0.54** (MAE 1.2 MW) |
+| Naive "heat = 0.8 × compute" | 0.48 |
+| Random split (leaky; for comparison only) | 0.86 |
+
+The likely ceiling is the cold supply temperature: heat equals flow × (return
+− supply), and the cold supply temperature is not one of the model inputs.
 
 ## Oslo EQCAM (NUHEIC)
 
@@ -65,7 +101,11 @@ The mapper is `backend/app/data/prepare_oslo.py`. It explains each line:
 Timestamps step exactly 10 minutes straight through daylight-saving changes,
 so they are not Oslo wall-clock time. They are treated as UTC.
 
-**Data-quality caveats** (the prepare script and the app both report these):
+**This is a simulated dataset.** The app labels it "Simulated dataset for demo
+purposes" on the sample card, in the dataset picker, on the Dashboard and
+Forecast pages, and in exported PDFs. The analysis below is why.
+
+**Data-quality findings** (the prepare script and the app both report these):
 
 - **Rows look independently generated.** The lag-1 autocorrelation of IT load is 0.002, where real telemetry is about 0.9 or higher.
 - **No seasonality or daily cycle.** Mean outdoor temperature is 21.5 °C in every month, with a range of −5 to 45 °C. Solar irradiance is the same at midnight as at noon.

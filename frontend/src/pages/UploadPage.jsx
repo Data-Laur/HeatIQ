@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Database, Loader2, UploadCloud } from 'lucide-react'
 import { api } from '../api/client'
 import { useDataset } from '../context/DatasetContext'
-import { Card, ErrorNote, Notice } from '../components/ui'
+import { Card, ErrorNote, Notice, SimulatedBadge } from '../components/ui'
 
 // Mirrors REQUIRED_GROUPS / RECOMMENDED in backend/app/data/schema.py.
 const COLUMNS = [
@@ -132,6 +132,7 @@ export default function UploadPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       {d.name}
+                      {d.simulated && <SimulatedBadge />}
                       {d.role === 'mismatch' && (
                         <span className="rounded-full border border-bad/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-red-200">
                           Schema mismatch demo

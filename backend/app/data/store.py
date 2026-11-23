@@ -35,6 +35,10 @@ class SampleSpec:
     # "demo"     -> a normal, analysable dataset
     # "mismatch" -> deliberately rejected, to demonstrate schema validation
     role: str = "demo"
+    # True for generated/simulated data. The UI and the PDF report label these
+    # "Simulated dataset for demo purposes" so a screenshot or forwarded report
+    # can never be mistaken for a real facility's numbers.
+    simulated: bool = False
 
 
 # The bundled datasets. Files live in data/samples/ (see its README for
@@ -43,9 +47,10 @@ SAMPLES: list[SampleSpec] = [
     SampleSpec(
         id="frontier",
         name="Frontier (ORNL)",
-        description="Exascale supercomputer, ~20 MW, warm-water cooled.",
+        description="Exascale supercomputer, warm-water cooled. ~12 MW average compute "
+        "(peaks 28 MW), calendar year 2023.",
         filename="frontier.csv",
-        source="Oak Ridge National Laboratory -- provided by project owner",
+        source="Frontier_Cooling_Data.csv (ORNL), mapped by app/data/prepare_frontier.py",
     ),
     SampleSpec(
         id="oslo-eqcam",
@@ -53,6 +58,7 @@ SAMPLES: list[SampleSpec] = [
         description="Renewable-powered, air-cooled DC, ~0.7 MW IT. Hourly, 2022-2025.",
         filename="oslo_eqcam.csv",
         source="NUHEIC_Oslo_EQCAM_Dataset.csv, mapped by app/data/prepare_oslo.py",
+        simulated=True,
     ),
     SampleSpec(
         id="synthetic-small",
@@ -60,6 +66,7 @@ SAMPLES: list[SampleSpec] = [
         description="Generated 2 MW enterprise data center, 90 days, deterministic.",
         filename="synthetic_small_dc.csv",
         source="backend/app/data/synthetic.py (seed 42)",
+        simulated=True,
     ),
     SampleSpec(
         id="tuwien-vienna",
@@ -83,6 +90,7 @@ class Dataset:
     description: str = ""
     source: str = ""
     missing: list[str] = field(default_factory=list)
+    simulated: bool = False
 
     def summary(self) -> dict:
         ts = self.df[schema.TIMESTAMP]
@@ -92,6 +100,7 @@ class Dataset:
             "kind": self.kind,
             "description": self.description,
             "source": self.source,
+            "simulated": self.simulated,
             "rows": len(self.df),
             "start": ts.min().isoformat() if len(ts) else None,
             "end": ts.max().isoformat() if len(ts) else None,
@@ -160,6 +169,7 @@ class DatasetStore:
             description=spec.description,
             source=spec.source,
             missing=schema.missing_features(df),
+            simulated=spec.simulated,
         )
 
     # -- public API ---------------------------------------------------------

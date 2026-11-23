@@ -69,7 +69,7 @@ class ModelMeta:
     best_iteration: int
     features: list[str]
     xgboost_version: str
-    # Range of each SENSOR input seen in training. Tree models can't
+    # Typical range (1st-99th pct) of each SENSOR input seen in training. Tree models can't
     # extrapolate: for inputs beyond the training range they just return the
     # prediction of the nearest leaf. A 2 MW site scored by a model trained on
     # a 22 MW supercomputer gets wildly wrong answers. We store the ranges so
@@ -130,7 +130,12 @@ def train(df: pd.DataFrame, source: str, valid_frac: float = 0.2) -> tuple[xgb.B
         features=list(schema.FEATURES),
         xgboost_version=xgb.__version__,
         feature_ranges={
-            c: [round(float(X_tr[c].min()), 4), round(float(X_tr[c].max()), 4)]
+            # 1st-99th percentile, NOT min/max. Real telemetry has rare
+            # extremes (Frontier: 63 of 8,558 hours below 3 MW, during
+            # outages). Min/max would let those few hours "cover" an entire
+            # 2 MW site the model has effectively never seen -- we measured a
+            # 60% prediction error when that happened.
+            c: [round(float(X_tr[c].quantile(0.01)), 4), round(float(X_tr[c].quantile(0.99)), 4)]
             for c in schema.SENSOR_COLUMNS
             # Skip all-NaN columns: NaN isn't valid JSON, and "no range" is
             # the honest answer for a column the model never saw.

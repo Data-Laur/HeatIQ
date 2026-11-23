@@ -15,3 +15,6 @@ data/raw
 # daemon on every build AND copied into the production image.
 data/samples/NUHEIC_Oslo_EQCAM_Dataset.csv
 data/samples/Tu Wien_Vienna_Dataset2_Combined.csv
+# Raw Frontier export: committed for provenance, but the app only loads the
+# mapped frontier.csv, so keep it out of the image.
+data/samples/Frontier_Cooling_Data.csv

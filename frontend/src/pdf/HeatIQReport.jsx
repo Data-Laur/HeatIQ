@@ -29,6 +29,7 @@ const s = StyleSheet.create({
   kpiLabel: { fontSize: 8, color: C.muted, textTransform: 'uppercase' },
   kpiValue: { fontSize: 14, fontFamily: 'Helvetica-Bold', marginTop: 2 },
   barTrack: { height: 6, backgroundColor: C.line, borderRadius: 3, flex: 2, marginLeft: 8, marginTop: 2 },
+  simulated: { color: C.model, fontFamily: 'Helvetica-Bold', fontSize: 9, marginBottom: 4 },
   footer: { position: 'absolute', bottom: 24, left: 36, right: 36, fontSize: 8, color: C.muted, flexDirection: 'row', justifyContent: 'space-between' },
 })
 
@@ -49,6 +50,13 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
         <Text style={s.muted}>Waste heat recovery assessment · generated {new Date().toISOString().slice(0, 10)}</Text>
 
         <Text style={s.h2}>{dataset.name}</Text>
+        {dataset.simulated && (
+          // Reports get forwarded without the app around them, so the label
+          // has to live in the document itself.
+          <Text style={s.simulated}>
+            SIMULATED DATASET FOR DEMO PURPOSES. Not real facility data.
+          </Text>
+        )}
         <Text style={s.muted}>
           {fmt.range(dataset.start, dataset.end)} · {dataset.rows.toLocaleString()} hourly rows · {dataset.source || dataset.kind}
         </Text>
@@ -110,7 +118,10 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
         )}
 
         <View style={s.footer} fixed>
-          <Text>HeatIQ: indicative screening analysis, not an engineering design.</Text>
+          <Text>
+            {dataset.simulated ? 'Simulated dataset for demo purposes. ' : ''}HeatIQ: indicative screening
+            analysis, not an engineering design.
+          </Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

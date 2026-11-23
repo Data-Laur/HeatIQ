@@ -38,7 +38,9 @@ export default function Layout() {
             Dataset
             <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)}
               className="rounded-lg border border-white/10 bg-surface/80 px-2 py-1.5 text-sm text-ink">
-              {available.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              {available.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}{d.simulated ? ' (simulated)' : ''}</option>
+              ))}
               {!available.some((d) => d.id === datasetId) && <option value={datasetId}>{datasetId}</option>}
             </select>
           </label>

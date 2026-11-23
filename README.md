@@ -23,8 +23,9 @@ make up              # docker compose: API :8000 (docs at /docs) + web :5173, ho
 make setup && make dev
 ```
 
-Open http://localhost:5173. The **Synthetic small DC** and **Oslo EQCAM**
-samples work immediately. **TU Wien** is a deliberate schema-mismatch demo:
+Open http://localhost:5173. **Frontier** (real ORNL telemetry), **Oslo EQCAM**
+(simulated), and **Synthetic small DC** (simulated) work immediately.
+Simulated datasets are labelled as such everywhere, including in PDFs. **TU Wien** is a deliberate schema-mismatch demo:
 click *Check schema* to see how HeatIQ rejects data it can't use.
 
 ## Repo map
@@ -39,7 +40,7 @@ click *Check schema* to see how HeatIQ rejects data it can't use.
 | `frontend/src/pages/` | Upload, Dashboard, and Forecast pages. |
 | `frontend/src/hooks/useAsync.js` | Data fetching with race-condition handling. Worth reading. |
 | `frontend/src/pdf/` | The PDF report (react-pdf, lazy-loaded). |
-| `backend/app/data/prepare_oslo.py` | A worked example of mapping a customer's export onto the schema. |
+| `backend/app/data/prepare_frontier.py`, `prepare_oslo.py` | Worked examples of mapping a customer's export onto the schema. |
 | `data/samples/` | The sample datasets. Its README covers provenance and data-quality caveats. |
 | `infra/azure/` | One-time Azure setup: ACR, Container Apps, and OIDC for CI. |
 
@@ -63,7 +64,7 @@ Interactive docs are at http://localhost:8000/docs.
    UTC, metric data. Nothing downstream handles kW versus MW or °F versus °C.
 2. **Time-based validation split.** A random split leaks neighbouring hours
    and inflates accuracy.
-3. **Tree models can't extrapolate.** A model trained on Frontier (~20 MW)
+3. **Tree models can't extrapolate.** A model trained on Frontier (~12 MW)
    gives nonsense for a 2 MW site. HeatIQ detects this and fits a site
    model, and the UI says so.
 4. **SHAP comes from XGBoost's own `pred_contribs`**, not the `shap` package.

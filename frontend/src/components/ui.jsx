@@ -1,6 +1,6 @@
 // Small presentational building blocks shared by every page. Keeping these
 // dumb (props in, JSX out, no data fetching) makes them trivial to reuse.
-import { AlertTriangle, Loader2 } from 'lucide-react'
+import { AlertTriangle, FlaskConical, Loader2 } from 'lucide-react'
 
 export function Card({ title, subtitle, action, className = '', children }) {
   return (
@@ -61,6 +61,19 @@ export function Notice({ children, tone = 'warn' }) {
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <div>{children}</div>
     </div>
+  )
+}
+
+/** Label for generated data. Exact wording is deliberate: it must survive
+ *  being screenshotted or forwarded without any surrounding context. */
+export const SIMULATED_LABEL = 'Simulated dataset for demo purposes'
+
+export function SimulatedBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-model/50 bg-model/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-violet-200">
+      <FlaskConical className="h-3 w-3" aria-hidden />
+      {SIMULATED_LABEL}
+    </span>
   )
 }
 
