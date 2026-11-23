@@ -16,19 +16,28 @@ export const fmt = {
   years: (v) => (v == null ? 'never' : `${num(1).format(v)} yr`),
   t: (v) => (v == null ? '--' : `${num(0).format(v)} tCO₂`),
   n: (v, d = 2) => (v == null ? '--' : num(d).format(v)),
-  date: (iso) =>
-    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
-  // Date range; adds years when the range crosses a year boundary, since
-  // "Feb 3–Jul 3" is ambiguous for multi-year data.
-  range: (a, b) => {
-    const multi = new Date(a).getUTCFullYear() !== new Date(b).getUTCFullYear()
-    const o = { month: 'short', day: 'numeric', timeZone: 'UTC', ...(multi && { year: 'numeric' }) }
-    return `${new Date(a).toLocaleDateString('en-US', o)} – ${new Date(b).toLocaleDateString('en-US', o)}`
-  },
-  datetime: (iso) =>
+  // --- Date/time, always with an explicit timezone --------------------------
+  // The API sends timestamps in UTC. Every date shown in the app is shown
+  // twice: in the facility's timezone and in UTC (see components/TimePair).
+  // Intl.DateTimeFormat applies each zone's daylight-saving rules for us;
+  // never add/subtract hour offsets by hand.
+  date: (iso, tz = 'UTC', opts = {}) =>
+    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz, ...opts }),
+  datetime: (iso, tz = 'UTC', { zoneName = false } = {}) =>
     new Date(iso).toLocaleString('en-US', {
-      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hour12: false,
-    }) + ' UTC',
+      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+      timeZone: tz, ...(zoneName && { timeZoneName: 'short' }),
+    }),
+  // Short label for chart axes: "Jul 4" or "Jul 4 09:00".
+  tick: (iso, tz = 'UTC', withHour = false) =>
+    new Date(iso).toLocaleString('en-US', {
+      month: 'short', day: 'numeric', timeZone: tz, hour12: false,
+      ...(withHour && { hour: '2-digit', minute: '2-digit' }),
+    }),
+  // Date range, always with years: the facility-time and UTC columns can
+  // fall in different years (Dec 31 evening in New York is Jan 1 in UTC).
+  range: (a, b, tz = 'UTC') =>
+    `${fmt.date(a, tz, { year: 'numeric' })} – ${fmt.date(b, tz, { year: 'numeric' })}`,
 }
 
 // Human labels for model features (used by SHAP charts and the PDF).

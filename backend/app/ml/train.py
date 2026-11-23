@@ -27,7 +27,12 @@ log = logging.getLogger(__name__)
 def load_training_frame(data_dir: Path, data_path: Path | None = None) -> tuple[pd.DataFrame, str]:
     path = data_path or data_dir / "frontier.csv"
     if path.exists():
-        df, _ = schema.normalize(pd.read_csv(path))
+        # Frontier is in Oak Ridge, TN: calendar features in US-Eastern time.
+        # Taken from the sample registry so there's one source of truth.
+        from app.data.store import SAMPLES
+
+        tz = next(s.timezone for s in SAMPLES if s.id == "frontier")
+        df, _ = schema.normalize(pd.read_csv(path), tz=tz)
         return df, f"file:{path.name}"
     log.warning("%s not found; training on synthetic Frontier-scale data instead.", path)
     raw = synthetic.generate(it_mw=22, days=365, design_supply_c=30.5, seed=7)

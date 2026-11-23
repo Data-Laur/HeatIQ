@@ -1,9 +1,9 @@
 """Upload and list datasets."""
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.config import Settings, get_settings
-from app.data.schema import SchemaError, SchemaMismatch
+from app.data.schema import TIMEZONES, SchemaError, SchemaMismatch
 from app.data.store import DatasetStore
 from app.deps import get_store, load_dataset
 
@@ -13,6 +13,13 @@ router = APIRouter(prefix="/api", tags=["datasets"])
 @router.get("/datasets")
 def list_datasets(store: DatasetStore = Depends(get_store)) -> list[dict]:
     return store.list()
+
+
+@router.get("/timezones")
+def timezones() -> list[str]:
+    """The curated facility-timezone list. The UI fetches it rather than
+    hard-coding it, so backend validation and the dropdown can't drift apart."""
+    return list(TIMEZONES)
 
 
 @router.get("/datasets/{dataset_id}")
@@ -27,6 +34,9 @@ def get_dataset(dataset_id: str, store: DatasetStore = Depends(get_store)) -> di
 @router.post("/upload", status_code=201)
 def upload(
     file: UploadFile = File(...),
+    # Form(...) because a file upload is multipart/form-data, not JSON: extra
+    # fields travel as form fields alongside the file.
+    timezone: str = Form("UTC"),
     store: DatasetStore = Depends(get_store),
     settings: Settings = Depends(get_settings),
 ) -> dict:
@@ -39,7 +49,7 @@ def upload(
     if not content:
         raise HTTPException(400, "Empty file.")
     try:
-        ds = store.add_upload(content, file.filename or "upload.csv")
+        ds = store.add_upload(content, file.filename or "upload.csv", timezone)
     except SchemaMismatch as e:
         raise HTTPException(422, e.to_dict()) from e
     except SchemaError as e:

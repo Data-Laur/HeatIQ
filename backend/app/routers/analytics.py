@@ -45,7 +45,7 @@ def post_forecast(
         chosen = model_for_dataset(model, ds.id, ds.df)
     except ValueError as e:  # e.g. too little history to fit a site model
         raise HTTPException(422, str(e)) from e
-    result = forecast.run(ds.df, chosen, req.horizon_hours, req.load_scale)
+    result = forecast.run(ds.df, chosen, req.horizon_hours, req.load_scale, ds.timezone)
     result["global_model_coverage"] = round(coverage, 3)
     return result
 

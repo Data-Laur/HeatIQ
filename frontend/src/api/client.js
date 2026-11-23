@@ -50,9 +50,11 @@ const qs = (params) => new URLSearchParams(params).toString()
 export const api = {
   datasets: () => request('/api/datasets'),
   dataset: (id) => request(`/api/datasets/${encodeURIComponent(id)}`),
-  upload: (file) => {
+  timezones: () => request('/api/timezones'),
+  upload: (file, timezone = 'UTC') => {
     const form = new FormData()
     form.append('file', file)
+    form.append('timezone', timezone)
     return request('/api/upload', { method: 'POST', body: form, isForm: true })
   },
   scorecard: (datasetId, signal) => request(`/api/scorecard?${qs({ dataset_id: datasetId })}`, { signal }),

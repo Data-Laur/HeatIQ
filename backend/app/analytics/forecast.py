@@ -32,7 +32,9 @@ def _num(v: float, digits: int) -> float | None:
     return None if pd.isna(v) else round(float(v), digits)
 
 
-def build_future(df: pd.DataFrame, horizon_hours: int, load_scale: float = 1.0) -> pd.DataFrame:
+def build_future(
+    df: pd.DataFrame, horizon_hours: int, load_scale: float = 1.0, tz: str = "UTC"
+) -> pd.DataFrame:
     df = df.copy()
     for c in schema.OPTIONAL_FEATURES:
         if c not in df.columns:
@@ -59,14 +61,20 @@ def build_future(df: pd.DataFrame, horizon_hours: int, load_scale: float = 1.0) 
     # Scaling load scales power and (via pumps holding delta-T) flow.
     for col in ("compute_power_mw", "accessory_power_mw", "total_flow_gpm"):
         fut[col] *= load_scale
-    fut["month"] = fut[schema.TIMESTAMP].dt.month
-    fut["hour"] = fut[schema.TIMESTAMP].dt.hour
-    fut["day_of_week"] = fut[schema.TIMESTAMP].dt.dayofweek
-    return fut
+    # Same local-time calendar features as the training data -- if these were
+    # computed in UTC here but local time in training, every forecast hour
+    # would be shifted by the UTC offset.
+    return schema.add_calendar_features(fut, tz)
 
 
-def run(df: pd.DataFrame, model: HeatModel, horizon_hours: int, load_scale: float = 1.0) -> dict:
-    fut = build_future(df, horizon_hours, load_scale)
+def run(
+    df: pd.DataFrame,
+    model: HeatModel,
+    horizon_hours: int,
+    load_scale: float = 1.0,
+    tz: str = "UTC",
+) -> dict:
+    fut = build_future(df, horizon_hours, load_scale, tz)
     X = fut[list(schema.FEATURES)]
     pred = model.predict(X)
     contribs, base = model.shap(X)

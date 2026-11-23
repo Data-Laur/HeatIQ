@@ -30,7 +30,12 @@ Every dataset is normalized to these columns at hourly resolution
 | `total_waste_heat_mw` | MW | recommended: if missing, it is estimated from electrical power |
 | `total_flow_gpm` | US gal/min | optional: water-cooled sites only; XGBoost handles its absence |
 
-`month`, `hour`, and `day_of_week` are always derived from `timestamp`.
+`month`, `hour`, and `day_of_week` are always derived from `timestamp`, in
+the dataset's **facility timezone**. Timestamps are stored in UTC. A timestamp
+with no UTC offset is read in the facility timezone. The samples' timezones
+are: Frontier `US/Eastern`, Oslo `Europe/Oslo`, TU Wien `Europe/Vienna`, and
+synthetic `UTC`. For uploads, pick the timezone on the Upload page; the default
+is UTC.
 
 A file that fails a **required** check is rejected by its header alone, before
 the full file is parsed. The response is a structured 422 error that lists

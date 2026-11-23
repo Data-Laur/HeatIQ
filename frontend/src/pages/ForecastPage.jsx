@@ -8,6 +8,7 @@ import ForecastChart from '../components/ForecastChart'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { ShapImportance, ShapWaterfall } from '../components/ShapCharts'
 import { FEATURE_LABELS, fmt } from '../lib/format'
+import TimePair from '../components/TimePair'
 
 const HORIZONS = [24, 72, 168]
 
@@ -33,6 +34,7 @@ export default function ForecastPage() {
     )
 
   const f = fc.data
+  const tz = summary.timezone ?? 'UTC'
   const point = f?.points[Math.min(selected, (f?.points.length ?? 1) - 1)]
   const total = f?.points.reduce((s, p) => s + p.predicted_mw, 0)
 
@@ -92,7 +94,7 @@ export default function ForecastPage() {
           </div>
 
           <Card title="Forecast" subtitle={`Actuals (cyan) → forecast (violet) with ${f.interval_note}. Click an hour to explain it.`}>
-            <ForecastChart history={f.history} points={f.points} selected={selected} onSelect={setSelected} />
+            <ForecastChart history={f.history} points={f.points} selected={selected} onSelect={setSelected} tz={tz} />
             <div className="mt-2 flex flex-wrap gap-4 text-xs text-ink-muted">
               <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-cool" />Actual</span>
               <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-model" />Forecast</span>
@@ -101,8 +103,11 @@ export default function ForecastPage() {
           </Card>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card title={`Why ${fmt.mw(point.predicted_mw)} at ${fmt.datetime(point.t)}?`}
+            <Card title={`Why ${fmt.mw(point.predicted_mw)} in the selected hour?`}
               subtitle={`SHAP waterfall: base value + contributions = prediction. Top driver: ${FEATURE_LABELS[point.top_driver]}.`}>
+              <div className="mb-3 rounded-lg bg-white/[0.03] px-3 py-2">
+                <TimePair iso={point.t} tz={tz} />
+              </div>
               <ShapWaterfall point={point} baseValue={f.base_value_mw} />
               <div className="mt-2 flex gap-4 text-xs text-ink-muted">
                 <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-heat" />Raises waste heat</span>

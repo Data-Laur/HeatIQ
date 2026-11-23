@@ -108,3 +108,34 @@ def test_simulated_flag_reaches_list_and_summary(client):
     assert items["frontier"]["simulated"] is False  # real ORNL telemetry
     summary = client.get("/api/datasets/synthetic-small").json()
     assert summary["simulated"] is True
+
+
+def test_timezones_endpoint(client):
+    tzs = client.get("/api/timezones").json()
+    assert tzs[0] == "UTC"
+    assert {"US/Eastern", "US/Pacific", "Europe/Oslo", "Europe/Vienna"} <= set(tzs)
+
+
+def test_upload_stores_timezone_and_defaults_to_utc(client):
+    buf = io.StringIO()
+    synthetic.generate(days=5, seed=12).to_csv(buf, index=False)
+    files = {"file": ("site.csv", buf.getvalue(), "text/csv")}
+    default = client.post("/api/upload", files=files).json()
+    assert default["timezone"] == "UTC"
+    oslo = client.post("/api/upload", files=files, data={"timezone": "Europe/Oslo"}).json()
+    assert oslo["timezone"] == "Europe/Oslo"
+    assert client.get(f"/api/datasets/{oslo['id']}").json()["timezone"] == "Europe/Oslo"
+
+
+def test_upload_rejects_unknown_timezone(client):
+    files = {"file": ("site.csv", "timestamp,compute_power_mw,supply_temp_c\n", "text/csv")}
+    r = client.post("/api/upload", files=files, data={"timezone": "Mars/Olympus"})
+    assert r.status_code == 422
+    assert "Unsupported timezone" in r.json()["detail"]
+
+
+def test_sample_timezones(client):
+    items = {d["id"]: d for d in client.get("/api/datasets").json()}
+    assert items["frontier"]["timezone"] == "US/Eastern"
+    assert items["oslo-eqcam"]["timezone"] == "Europe/Oslo"
+    assert items["synthetic-small"]["timezone"] == "UTC"

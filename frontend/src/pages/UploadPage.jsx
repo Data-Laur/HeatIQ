@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useAsync } from '../hooks/useAsync'
+import TimePair from '../components/TimePair'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Database, Loader2, UploadCloud } from 'lucide-react'
 import { api } from '../api/client'
@@ -24,6 +26,10 @@ export default function UploadPage() {
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
   const [checking, setChecking] = useState(null)
+  // Options come from the API (single source of truth with server-side
+  // validation); the fallback keeps the form usable if that call fails.
+  const tzOptions = useAsync(() => api.timezones(), [])
+  const [timezone, setTimezone] = useState('UTC')
 
   async function handleFile(file) {
     if (!file) return
@@ -31,7 +37,7 @@ export default function UploadPage() {
     setError(null)
     setResult(null)
     try {
-      const summary = await api.upload(file)
+      const summary = await api.upload(file, timezone)
       setResult(summary)
       setDatasetId(summary.id)
       refresh()
@@ -70,6 +76,17 @@ export default function UploadPage() {
           </p>
         </div>
 
+        <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3">
+          <label htmlFor="facility-tz" className="text-sm font-medium">Facility timezone</label>
+          <select id="facility-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}
+            className="rounded-lg border border-white/10 bg-surface/80 px-2 py-1.5 text-sm text-ink">
+            {(tzOptions.data ?? ['UTC']).map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+          </select>
+          <p className="basis-full text-xs text-ink-muted sm:basis-auto sm:flex-1">
+            Timestamps without a UTC offset are read in this timezone. Dates are shown in facility time and UTC.
+          </p>
+        </div>
+
         {/* A <button> drop zone is keyboard-accessible; a bare <div> isn't. */}
         <button type="button" onClick={() => inputRef.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
@@ -86,8 +103,11 @@ export default function UploadPage() {
         <ErrorNote error={error} />
 
         {result && (
-          <Card title={`Loaded ${result.name}`} subtitle={`${result.rows.toLocaleString()} hourly rows`}
+          <Card title={`Loaded ${result.name}`} subtitle={`${result.rows.toLocaleString()} hourly rows · ${result.timezone}`}
             action={<button onClick={() => navigate('/dashboard')} className="rounded-lg bg-heat px-3 py-1.5 text-sm font-medium text-white hover:brightness-110">Open dashboard →</button>}>
+            <div className="mb-4">
+              <TimePair iso={result.start} end={result.end} tz={result.timezone} range />
+            </div>
             <ul className="space-y-1 text-sm">
               {Object.entries(result.capabilities).map(([k, ok]) => (
                 <li key={k} className="flex items-center gap-2">
@@ -102,6 +122,7 @@ export default function UploadPage() {
             {/* Show what we did to the user's data. Transparency builds trust. */}
             <div className="mt-3 space-y-1 text-xs text-ink-muted">
               {result.normalization.resampled_from && <div>Resampled from {result.normalization.resampled_from} to 1 h.</div>}
+              {result.normalization.localized_from && <div>Timestamps had no UTC offset; read as {result.normalization.localized_from} local time.</div>}
               {Object.entries(result.normalization.renamed).map(([a, b]) => <div key={a}>Renamed “{a}” → {b}</div>)}
               {Object.entries(result.normalization.converted).map(([a, b]) => <div key={a}>Converted {a} → {b}</div>)}
             </div>

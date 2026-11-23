@@ -10,6 +10,7 @@ import BusinessCasePanel from '../components/BusinessCasePanel'
 import ExportPdfButton from '../components/ExportPdfButton'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { fmt } from '../lib/format'
+import TimePair from '../components/TimePair'
 
 export default function DashboardPage() {
   const { datasetId } = useDataset()
@@ -24,15 +25,17 @@ export default function DashboardPage() {
   const d = sc.data
   const k = d.kpis
   const hasTemp = d.timeseries.some((p) => p.supply_temp_c != null)
+  const tz = d.dataset.timezone ?? 'UTC'
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{d.dataset.name}</h1>
-          <p className="text-sm text-ink-muted">
-            {fmt.range(d.dataset.start, d.dataset.end)} · {k.hours.toLocaleString()} hours
-          </p>
+          <div className="mt-2 max-w-xl">
+            <TimePair iso={d.dataset.start} end={d.dataset.end} tz={tz} range />
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">{k.hours.toLocaleString()} hourly readings</p>
         </div>
         <ExportPdfButton dataset={d.dataset} scorecard={d} businessCase={bizCase} />
       </div>
@@ -49,10 +52,10 @@ export default function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card title="Supply temperature vs direct-reuse threshold"
           subtitle="Above the line, heat can go straight to a heat network. Below it needs a heat pump.">
-          {hasTemp ? <ThresholdChart data={d.timeseries} threshold={d.threshold_c} />
+          {hasTemp ? <ThresholdChart data={d.timeseries} threshold={d.threshold_c} tz={tz} />
             : <p className="py-16 text-center text-sm text-ink-muted">This dataset has no supply-temperature column.</p>}
           <div className="mt-5 text-xs font-medium text-ink-muted">Recoverable waste heat (MW)</div>
-          <HeatChart data={d.timeseries} />
+          <HeatChart data={d.timeseries} tz={tz} />
         </Card>
 
         <Card title="Recovery readiness" subtitle="Weighted 0–100 score across five factors">

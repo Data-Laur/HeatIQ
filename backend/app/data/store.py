@@ -39,6 +39,9 @@ class SampleSpec:
     # "Simulated dataset for demo purposes" so a screenshot or forwarded report
     # can never be mistaken for a real facility's numbers.
     simulated: bool = False
+    # Facility timezone: how naive timestamps are read, and what the UI shows
+    # as "Facility Time" next to UTC.
+    timezone: str = schema.DEFAULT_TIMEZONE
 
 
 # The bundled datasets. Files live in data/samples/ (see its README for
@@ -51,6 +54,7 @@ SAMPLES: list[SampleSpec] = [
         "(peaks 28 MW), calendar year 2023.",
         filename="frontier.csv",
         source="Frontier_Cooling_Data.csv (ORNL), mapped by app/data/prepare_frontier.py",
+        timezone="US/Eastern",  # Oak Ridge, Tennessee
     ),
     SampleSpec(
         id="oslo-eqcam",
@@ -59,6 +63,7 @@ SAMPLES: list[SampleSpec] = [
         filename="oslo_eqcam.csv",
         source="NUHEIC_Oslo_EQCAM_Dataset.csv, mapped by app/data/prepare_oslo.py",
         simulated=True,
+        timezone="Europe/Oslo",
     ),
     SampleSpec(
         id="synthetic-small",
@@ -76,6 +81,7 @@ SAMPLES: list[SampleSpec] = [
         filename="tuwien_vienna_extract.csv",
         source="Tu Wien_Vienna_Dataset2_Combined.csv (first 3,000 rows)",
         role="mismatch",
+        timezone="Europe/Vienna",
     ),
 ]
 
@@ -91,6 +97,7 @@ class Dataset:
     source: str = ""
     missing: list[str] = field(default_factory=list)
     simulated: bool = False
+    timezone: str = schema.DEFAULT_TIMEZONE
 
     def summary(self) -> dict:
         ts = self.df[schema.TIMESTAMP]
@@ -101,6 +108,7 @@ class Dataset:
             "description": self.description,
             "source": self.source,
             "simulated": self.simulated,
+            "timezone": self.timezone,
             "rows": len(self.df),
             "start": ts.min().isoformat() if len(ts) else None,
             "end": ts.max().isoformat() if len(ts) else None,
@@ -159,7 +167,7 @@ class DatasetStore:
         # file that can't work is rejected in milliseconds, before we spend
         # seconds and hundreds of MB parsing it. Raises SchemaMismatch.
         schema.check_columns(pd.read_csv(path, nrows=0).columns)
-        df, report = schema.normalize(pd.read_csv(path))
+        df, report = schema.normalize(pd.read_csv(path), tz=spec.timezone)
         return Dataset(
             id=spec.id,
             name=spec.name,
@@ -170,6 +178,7 @@ class DatasetStore:
             source=spec.source,
             missing=schema.missing_features(df),
             simulated=spec.simulated,
+            timezone=spec.timezone,
         )
 
     # -- public API ---------------------------------------------------------
@@ -185,8 +194,11 @@ class DatasetStore:
                 self._items[dataset_id] = ds
         return ds
 
-    def add_upload(self, content: bytes, filename: str) -> Dataset:
-        df, report = schema.normalize(read_table(content, filename))
+    def add_upload(
+        self, content: bytes, filename: str, timezone: str = schema.DEFAULT_TIMEZONE
+    ) -> Dataset:
+        schema.validate_timezone(timezone)
+        df, report = schema.normalize(read_table(content, filename), tz=timezone)
         if df.empty:
             raise schema.SchemaError("No usable rows after cleaning.")
         ds = Dataset(
@@ -196,6 +208,7 @@ class DatasetStore:
             df=df,
             report=report,
             missing=schema.missing_features(df),
+            timezone=timezone,
         )
         with self._lock:
             self._items[ds.id] = ds
@@ -212,6 +225,7 @@ class DatasetStore:
                 "available": True,
                 "description": f"{len(d.df):,} hourly rows",
                 "source": "upload",
+                "timezone": d.timezone,
             }
             for d in uploads
         ]

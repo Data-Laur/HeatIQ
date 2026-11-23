@@ -82,6 +82,81 @@ def _slug(name: str) -> str:
     return s
 
 
+# --- Facility timezones --------------------------------------------------------
+# A short curated list keeps the dropdown usable and avoids typos. The US/*
+# names are IANA *aliases* (US/Eastern == America/New_York); they're kept
+# because they're what facility engineers recognise, and both Python's
+# zoneinfo and browsers' Intl API resolve them, including DST rules.
+TIMEZONES: tuple[str, ...] = (
+    "UTC",
+    "US/Eastern",
+    "US/Central",
+    "US/Mountain",
+    "US/Pacific",
+    "Europe/Oslo",
+    "Europe/Vienna",
+)
+DEFAULT_TIMEZONE = "UTC"
+
+
+def validate_timezone(tz: str) -> str:
+    if tz not in TIMEZONES:
+        raise SchemaError(f"Unsupported timezone '{tz}'. Choose one of: {', '.join(TIMEZONES)}.")
+    return tz
+
+
+def add_calendar_features(df: pd.DataFrame, tz: str) -> pd.DataFrame:
+    """month / hour / day_of_week in the FACILITY's local time.
+
+    Data-center load follows local working hours and local seasons, so
+    "hour 9" should mean 9 am at the site, not 9 am in London. Timestamps
+    stay in UTC; only these derived features are local. Used for both the
+    history and forecast frames, so training and prediction always agree.
+    """
+    local = df[TIMESTAMP].dt.tz_convert(tz)
+    df["month"] = local.dt.month
+    df["hour"] = local.dt.hour
+    df["day_of_week"] = local.dt.dayofweek
+    return df
+
+
+def _to_utc(col: pd.Series, tz: str, report: NormalizationReport) -> pd.Series:
+    """Parse timestamps and return them in UTC.
+
+    * Timestamps WITH an offset ("2023-01-01T05:00+00:00") are unambiguous:
+      just convert to UTC.
+    * Timestamps WITHOUT one ("1/1/23 0:00") are read as the facility's local
+      wall-clock time -- that's what building-management systems export (the
+      Frontier file is US-Eastern local time). Reading them as UTC would shift
+      every reading by the UTC offset.
+    """
+    parsed = pd.to_datetime(col, errors="coerce")
+    if isinstance(parsed.dtype, pd.DatetimeTZDtype):
+        return parsed.dt.tz_convert("UTC")
+    if not pd.api.types.is_datetime64_dtype(parsed):
+        # Mixed offsets in one column come back as objects: let pandas
+        # convert each value to UTC individually.
+        report.warnings.append("Timestamps had mixed UTC offsets; each was converted to UTC.")
+        return pd.to_datetime(col, errors="coerce", utc=True)
+
+    report.localized_from = tz
+    try:
+        # "infer" resolves the repeated hour when clocks fall back, by
+        # seeing the timestamps go backwards. Needs time-ordered input.
+        order = parsed.sort_values().index
+        local = parsed.loc[order].dt.tz_localize(tz, ambiguous="infer", nonexistent="shift_forward")
+        local = local.reindex(parsed.index)
+    except Exception:  # pytz/zoneinfo raise different ambiguity errors
+        # Can't infer (e.g. the logger kept only one copy of the repeated
+        # hour): read ambiguous times as the first (daylight-saving) one.
+        local = parsed.dt.tz_localize(tz, ambiguous=True, nonexistent="shift_forward")
+        report.warnings.append(
+            f"Some timestamps fall in the repeated hour when {tz} clocks go back; "
+            "they were read as daylight-saving time."
+        )
+    return local.dt.tz_convert("UTC")
+
+
 @dataclass
 class NormalizationReport:
     """What we did to the data. Returned to the UI so users can see it.
@@ -98,6 +173,8 @@ class NormalizationReport:
     resampled_from: str | None = None
     derived: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # Set when timestamps had no UTC offset and were read in this timezone.
+    localized_from: str | None = None
 
 
 class SchemaError(ValueError):
@@ -253,8 +330,16 @@ def check_columns(columns) -> None:
 MIN_AUTOCORRELATION = 0.3
 
 
-def normalize(raw: pd.DataFrame) -> tuple[pd.DataFrame, NormalizationReport]:
-    """Coerce an arbitrary telemetry frame into the canonical hourly schema."""
+def normalize(
+    raw: pd.DataFrame, tz: str = DEFAULT_TIMEZONE
+) -> tuple[pd.DataFrame, NormalizationReport]:
+    """Coerce an arbitrary telemetry frame into the canonical hourly schema.
+
+    `tz` is the facility's timezone: it's used to read timestamps that have
+    no UTC offset, and for the local-time calendar features. The returned
+    timestamps are always UTC.
+    """
+    validate_timezone(tz)
     report = NormalizationReport(rows_in=len(raw))
     df = raw.copy()
 
@@ -280,9 +365,10 @@ def normalize(raw: pd.DataFrame) -> tuple[pd.DataFrame, NormalizationReport]:
         raise SchemaError(
             "No timestamp column found. Expected one of: timestamp, time, datetime, ts."
         )
-    # utc=True: mixed/naive timezones are the classic telemetry bug. We store
-    # everything in UTC and only localise in the UI.
-    df[TIMESTAMP] = pd.to_datetime(df[TIMESTAMP], errors="coerce", utc=True)
+    # Store everything in UTC; convert to facility time only for display and
+    # calendar features. Mixing timezones inside the data is the classic
+    # telemetry bug (e.g. a DST jump looking like a 1-hour outage).
+    df[TIMESTAMP] = _to_utc(df[TIMESTAMP], tz, report)
 
     for col in NUMERIC_COLUMNS:
         if col in df.columns:
@@ -327,10 +413,8 @@ def normalize(raw: pd.DataFrame) -> tuple[pd.DataFrame, NormalizationReport]:
     )
 
     # 4. Derive calendar features from the timestamp (always recomputed, so a
-    # user-supplied "hour" column in local time can't silently disagree).
-    df["month"] = df[TIMESTAMP].dt.month
-    df["hour"] = df[TIMESTAMP].dt.hour
-    df["day_of_week"] = df[TIMESTAMP].dt.dayofweek
+    # user-supplied "hour" column can't silently disagree), in facility time.
+    add_calendar_features(df, tz)
     report.derived.extend(CALENDAR_FEATURES)
 
     # 5. Physically-motivated fallback for the target. If waste heat isn't

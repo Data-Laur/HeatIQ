@@ -48,7 +48,8 @@ click *Check schema* to see how HeatIQ rejects data it can't use.
 
 | method | path | purpose |
 |---|---|---|
-| `POST` | `/api/upload` | CSV, CSV.gz, or Parquet. Normalized to hourly; returns capabilities and a normalization report. |
+| `POST` | `/api/upload` | CSV, CSV.gz, or Parquet, plus a `timezone` form field (default `UTC`). Normalized to hourly; returns capabilities and a normalization report. |
+| `GET` | `/api/timezones` | The curated facility-timezone list used by the upload form. |
 | `GET` | `/api/datasets` | Samples (with `available` flags) and uploads. |
 | `GET` | `/api/scorecard?dataset_id=` | Radar axes, KPIs, and the downsampled time series. |
 | `POST` | `/api/business-case` | `{dataset_id, assumptions}` → NPV, payback, CO₂, and cash flow. |
@@ -81,7 +82,12 @@ Interactive docs are at http://localhost:8000/docs.
    says what to export instead.
 9. **Loop flow is optional.** Air-cooled sites have no water loop, and
    XGBoost handles missing features natively.
-10. **Data-quality checks.** Telemetry with no continuity from one reading to
+10. **Every dataset has a facility timezone.** Data is stored in UTC. The
+    facility timezone is used to read timestamps that have no UTC offset and
+    to compute the hour, day, and month model features, because load follows
+    local working hours. Every date in the UI and the PDF is shown as
+    "Facility Time" and "UTC" side by side.
+11. **Data-quality checks.** Telemetry with no continuity from one reading to
     the next is flagged, because forecasts from it would be meaningless.
 
 ## CI/CD

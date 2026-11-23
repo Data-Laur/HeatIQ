@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react'
 import { TooltipShell } from './ui'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 import { fmt } from '../lib/format'
+import TimePair, { AxisTimeNote, DualTimeTick } from './TimePair'
 
 /**
  * Supply temperature over time, split visually at the 30 °C threshold.
@@ -16,7 +17,7 @@ import { fmt } from '../lib/format'
  * Only ONE y-axis (°C). Waste heat (MW) gets its own chart below. Dual-axis
  * charts invite false correlations, because the two scales are arbitrary.
  */
-export default function ThresholdChart({ data, threshold }) {
+export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
   // Bumping `runKey` remounts the chart, which replays the draw-in animation.
   const [runKey, setRunKey] = useState(0)
 
@@ -45,14 +46,15 @@ export default function ThresholdChart({ data, threshold }) {
             </linearGradient>
           </defs>
           <CartesianGrid {...gridProps} />
-          <XAxis dataKey="t" tickFormatter={fmt.date} minTickGap={48} {...axisProps} />
+          {/* axisProps first: its default `tick` would otherwise override ours */}
+          <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={36} minTickGap={56} />
           <YAxis domain={domain} tickFormatter={(v) => `${v}°`} width={44} {...axisProps} />
           <Tooltip
             cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
             content={({ active, payload }) =>
               active && payload?.length ? (
                 <TooltipShell
-                  title={fmt.datetime(payload[0].payload.t)}
+                  title={<TimePair iso={payload[0].payload.t} tz={tz} compact />}
                   rows={[
                     ['Supply temp', fmt.c(payload[0].payload.supply_temp_c),
                       payload[0].payload.supply_temp_c >= threshold ? COLORS.heat : COLORS.cool],
@@ -87,6 +89,7 @@ export default function ThresholdChart({ data, threshold }) {
       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
         <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-heat" />At or above {threshold} °C: direct reuse</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-cool" />Below: needs heat-pump lift</span>
+        <AxisTimeNote tz={tz} />
         <button
           onClick={() => setRunKey((k) => k + 1)}
           className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-white/5 hover:text-ink"

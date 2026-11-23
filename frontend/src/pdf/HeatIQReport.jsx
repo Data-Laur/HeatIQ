@@ -30,6 +30,10 @@ const s = StyleSheet.create({
   kpiValue: { fontSize: 14, fontFamily: 'Helvetica-Bold', marginTop: 2 },
   barTrack: { height: 6, backgroundColor: C.line, borderRadius: 3, flex: 2, marginLeft: 8, marginTop: 2 },
   simulated: { color: C.model, fontFamily: 'Helvetica-Bold', fontSize: 9, marginBottom: 4 },
+  timeTable: { marginTop: 8 },
+  timeL: { flex: 1 },
+  timeC: { flex: 1.4 },
+  th: { fontFamily: 'Helvetica-Bold', fontSize: 9 },
   footer: { position: 'absolute', bottom: 24, left: 36, right: 36, fontSize: 8, color: C.muted, flexDirection: 'row', justifyContent: 'space-between' },
 })
 
@@ -42,12 +46,14 @@ const Row = ({ l, r }) => (
 
 export default function HeatIQReport({ dataset, scorecard, businessCase }) {
   const k = scorecard.kpis
+  const tz = dataset.timezone ?? 'UTC'
+  const generated = new Date().toISOString()
   const a = businessCase?.assumptions
   return (
     <Document title={`HeatIQ: ${dataset.name}`} author="HeatIQ">
       <Page size="LETTER" style={s.page}>
         <Text style={s.brand}>HeatIQ</Text>
-        <Text style={s.muted}>Waste heat recovery assessment · generated {new Date().toISOString().slice(0, 10)}</Text>
+        <Text style={s.muted}>Waste heat recovery assessment</Text>
 
         <Text style={s.h2}>{dataset.name}</Text>
         {dataset.simulated && (
@@ -58,8 +64,24 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
           </Text>
         )}
         <Text style={s.muted}>
-          {fmt.range(dataset.start, dataset.end)} · {dataset.rows.toLocaleString()} hourly rows · {dataset.source || dataset.kind}
+          {dataset.rows.toLocaleString()} hourly rows · {dataset.source || dataset.kind}
         </Text>
+
+        {/* Every date in the report is given in facility time AND UTC. */}
+        <View style={s.timeTable}>
+          <View style={[s.row, { borderBottomColor: C.ink }]}>
+            <Text style={s.timeL} />
+            <Text style={[s.timeC, s.th]}>Facility Time ({tz})</Text>
+            <Text style={[s.timeC, s.th]}>UTC</Text>
+          </View>
+          {[['Data start', dataset.start], ['Data end', dataset.end], ['Report generated', generated]].map(([label, iso]) => (
+            <View key={label} style={s.row}>
+              <Text style={[s.timeL, s.muted]}>{label}</Text>
+              <Text style={s.timeC}>{fmt.datetime(iso, tz, { zoneName: true })}</Text>
+              <Text style={s.timeC}>{fmt.datetime(iso, 'UTC')}</Text>
+            </View>
+          ))}
+        </View>
 
         <Text style={s.h2}>Readiness: grade {scorecard.grade} ({scorecard.overall}/100)</Text>
         {scorecard.axes.map((ax) => (

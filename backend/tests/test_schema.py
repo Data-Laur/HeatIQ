@@ -78,3 +78,51 @@ def test_shuffled_data_is_flagged():
     assert any("autocorrelation" in w for w in report.warnings)
     _, clean_report = schema.normalize(raw)
     assert not any("autocorrelation" in w for w in clean_report.warnings)
+
+
+def _naive_frame(start, periods=6):
+    return pd.DataFrame(
+        {
+            "timestamp": pd.date_range(start, periods=periods, freq="h").strftime("%Y-%m-%d %H:%M"),
+            "compute_power_mw": 1.0,
+            "supply_temp_c": 30.0,
+        }
+    )
+
+
+def test_naive_timestamps_read_in_facility_timezone():
+    # 09:00 in New York in January (EST, UTC-5) is 14:00 UTC.
+    df, report = schema.normalize(_naive_frame("2023-01-10 09:00"), tz="US/Eastern")
+    assert df["timestamp"].iloc[0] == pd.Timestamp("2023-01-10 14:00", tz="UTC")
+    assert report.localized_from == "US/Eastern"
+    # Calendar features are LOCAL: the model sees "9 am", not "2 pm".
+    assert df["hour"].iloc[0] == 9
+
+
+def test_offset_timestamps_ignore_facility_timezone():
+    raw = _naive_frame("2023-01-10 14:00")
+    raw["timestamp"] = raw["timestamp"] + "+00:00"
+    df, report = schema.normalize(raw, tz="Europe/Oslo")
+    assert df["timestamp"].iloc[0] == pd.Timestamp("2023-01-10 14:00", tz="UTC")
+    assert report.localized_from is None
+    assert df["hour"].iloc[0] == 15  # 14:00 UTC is 15:00 in Oslo (CET)
+
+
+def test_spring_forward_gap_does_not_crash():
+    # 02:00-02:59 doesn't exist in New York on 2023-03-12.
+    df, _ = schema.normalize(_naive_frame("2023-03-12 00:00", periods=5), tz="US/Eastern")
+    assert df["timestamp"].is_monotonic_increasing
+
+
+def test_fall_back_repeated_hour_is_inferred():
+    # 01:00-01:59 happens twice in New York on 2023-11-05.
+    ts = ["2023-11-05 00:00", "2023-11-05 01:00", "2023-11-05 01:00", "2023-11-05 02:00"]
+    raw = pd.DataFrame({"timestamp": ts, "compute_power_mw": 1.0, "supply_temp_c": 30.0})
+    df, _ = schema.normalize(raw, tz="US/Eastern")
+    assert df["timestamp"].is_unique
+    assert len(df) == 4
+
+
+def test_unknown_timezone_rejected():
+    with pytest.raises(schema.SchemaError):
+        schema.normalize(_naive_frame("2023-01-01"), tz="Mars/Olympus")

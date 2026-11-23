@@ -3,6 +3,7 @@ import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveCont
 import { TooltipShell } from './ui'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 import { fmt } from '../lib/format'
+import TimePair, { DualTimeTick } from './TimePair'
 
 /**
  * Recent actuals flowing into the forecast, with the uncertainty band.
@@ -10,7 +11,7 @@ import { fmt } from '../lib/format'
  * Recharts draws a "range area" when dataKey returns [low, high]; that's the
  * band. Clicking a forecast hour selects it for the SHAP waterfall.
  */
-export default function ForecastChart({ history, points, selected, onSelect }) {
+export default function ForecastChart({ history, points, selected, onSelect, tz = 'UTC' }) {
   const data = useMemo(() => {
     const h = history.map((p) => ({ t: p.t, actual: p.actual_mw }))
     const f = points.map((p, i) => ({ t: p.t, predicted: p.predicted_mw, band: [p.lower_mw, p.upper_mw], idx: i }))
@@ -29,7 +30,7 @@ export default function ForecastChart({ history, points, selected, onSelect }) {
           if (idx != null) onSelect(idx)
         }}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey="t" tickFormatter={fmt.date} minTickGap={48} {...axisProps} />
+        <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} withHour />} height={36} minTickGap={72} />
         <YAxis width={44} tickFormatter={(v) => fmt.n(v, 1)} domain={['auto', 'auto']} {...axisProps} />
         <Tooltip cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
           content={({ active, payload }) => {
@@ -41,7 +42,7 @@ export default function ForecastChart({ history, points, selected, onSelect }) {
               rows.push(['Forecast', fmt.mw(p.predicted), COLORS.model])
               rows.push(['~95% band', `${fmt.n(p.band[0])}–${fmt.n(p.band[1])}`])
             }
-            return <TooltipShell title={fmt.datetime(p.t)} rows={rows} />
+            return <TooltipShell title={<TimePair iso={p.t} tz={tz} compact />} rows={rows} />
           }} />
         {now && <ReferenceLine x={now} stroke="rgb(255 255 255 / 0.3)" strokeDasharray="3 3"
           label={{ value: 'now', fill: '#94a0b8', fontSize: 11, position: 'insideTopRight' }} />}

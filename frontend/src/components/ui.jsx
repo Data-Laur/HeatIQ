@@ -80,8 +80,8 @@ export function SimulatedBadge() {
 /** Shared tooltip shell so every chart's hover card looks the same. */
 export function TooltipShell({ title, rows }) {
   return (
-    <div className="glass rounded-lg px-3 py-2 text-xs shadow-xl" style={{ background: 'rgb(15 20 38 / 0.92)' }}>
-      {title && <div className="mb-1 font-medium text-ink">{title}</div>}
+    <div className="glass min-w-[280px] rounded-lg px-3 py-2 text-xs shadow-xl" style={{ background: 'rgb(15 20 38 / 0.92)' }}>
+      {title && <div className="mb-2 border-b border-white/10 pb-2 font-medium text-ink">{title}</div>}
       {rows.map(([label, value, color]) => (
         <div key={label} className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-ink-muted">
