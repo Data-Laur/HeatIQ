@@ -18,7 +18,7 @@ function SignedLabel({ x, y, width, height, value }) {
   const neg = value < 0
   return (
     <text x={neg ? x + width - 6 : x + width + 6} y={y + height / 2} dy={4}
-      textAnchor={neg ? 'end' : 'start'} fill="#94a0b8" fontSize={11}>
+      textAnchor={neg ? 'end' : 'start'} fill="var(--color-ink-muted)" fontSize={11}>
       {fmt.n(value, 0)}
     </text>
   )
@@ -172,13 +172,13 @@ function GridPicker({ grid, value, onChange }) {
         <select id="grid-preset" value={match?.id ?? 'custom'} onChange={(e) => {
           const p = grid.presets.find((x) => x.id === e.target.value)
           if (p) onChange(p.g_per_kwh)
-        }} className="select w-full rounded-lg border border-white/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+        }} className="select w-full rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
           {grid.presets.map((p) => (
             <option key={p.id} value={p.id}>{p.label}{p.id === grid.suggested.id ? ' (this site)' : ''}</option>
           ))}
           {!match && <option value="custom">Custom</option>}
         </select>
-        <label className="flex items-center justify-between gap-1 rounded-lg border border-white/10 bg-surface/80 px-3 py-1.5 text-sm">
+        <label className="flex items-center justify-between gap-1 rounded-lg border border-ink/10 bg-surface/80 px-3 py-1.5 text-sm">
           <span className="text-xs text-ink-muted">Carbon intensity</span>
           <span className="flex items-center gap-1">
           <input type="number" min={0} max={1200} value={value}
@@ -205,11 +205,11 @@ function CarbonBars({ carbon: c }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 64, left: 8, bottom: 0 }} barCategoryGap={8}>
-        <CartesianGrid stroke="rgb(255 255 255 / 0.06)" horizontal={false} />
+        <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
         <XAxis type="number" domain={axis.domain} ticks={axis.ticks} tickFormatter={(v) => fmt.n(v, 0)} {...axisProps} />
         <YAxis type="category" dataKey="name" width={150} {...axisProps} />
-        <ReferenceLine x={0} stroke="rgb(255 255 255 / 0.35)" />
-        <Tooltip cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+        <ReferenceLine x={0} stroke="var(--chart-ref)" />
+        <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
             <TooltipShell title={payload[0].payload.name} rows={[['t CO₂ / yr', fmt.n(payload[0].value, 0), fill[payload[0].payload.kind]]]} />
           ) : null} />
@@ -236,7 +236,7 @@ function TemperatureLever({ lever }) {
           <CartesianGrid {...gridProps} />
           <XAxis dataKey="offset_c" tickFormatter={(v) => `+${v}°`} {...axisProps} />
           <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} width={44} {...axisProps} />
-          <Tooltip cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+          <Tooltip cursor={{ stroke: 'var(--chart-cursor)' }}
             content={({ active, payload }) => active && payload?.length ? (
               <TooltipShell title={`Coolant +${payload[0].payload.offset_c} °C (avg ${fmt.c(payload[0].payload.mean_supply_c)})`}
                 rows={[['Hours direct reuse', fmt.pct(payload[0].value, 1), COLORS.heat]]} />
@@ -255,7 +255,7 @@ function TemperatureLever({ lever }) {
         </thead>
         <tbody>
           {steps.map((p) => (
-            <tr key={p.offset_c} className="border-t border-white/5 tabular-nums">
+            <tr key={p.offset_c} className="border-t border-ink/5 tabular-nums">
               <td className="py-1.5">{p.offset_c === 0 ? 'Today' : `+${p.offset_c} °C`} <span className="text-ink-muted">({fmt.c(p.mean_supply_c)})</span></td>
               <td className="py-1.5 text-right">{fmt.pct(p.pct_hours_direct)}</td>
               <td className="py-1.5 text-right">{fmt.mwh(base.recovery_electricity_mwh - p.recovery_electricity_mwh)}/yr</td>
@@ -282,12 +282,12 @@ function GridComparison({ rows, current }) {
   return (
     <ResponsiveContainer width="100%" height={250}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 64, left: 8, bottom: 0 }} barCategoryGap={6}>
-        <CartesianGrid stroke="rgb(255 255 255 / 0.06)" horizontal={false} />
+        <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
         <XAxis type="number" domain={axis.domain} ticks={axis.ticks} tickFormatter={(v) => fmt.n(v, 0)} {...axisProps} />
         <YAxis type="category" dataKey="label" width={150}
           tickFormatter={(v, i) => `${v} · ${data[i]?.g_per_kwh} g`} {...axisProps} />
-        <ReferenceLine x={0} stroke="rgb(255 255 255 / 0.35)" />
-        <Tooltip cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+        <ReferenceLine x={0} stroke="var(--chart-ref)" />
+        <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
             <TooltipShell title={`${payload[0].payload.label} (${payload[0].payload.g_per_kwh} g CO₂/kWh)`}
               rows={[['Net footprint', `${fmt.n(payload[0].value, 0)} t/yr`, COLORS.cool],

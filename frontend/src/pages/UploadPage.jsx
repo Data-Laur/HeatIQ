@@ -108,7 +108,7 @@ export default function UploadPage() {
         <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3">
           <label htmlFor="facility-tz" className="text-sm font-medium">Facility timezone</label>
           <select id="facility-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}
-            className="select rounded-lg border border-white/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+            className="select rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
             {(config.data?.timezones ?? ['UTC']).map((tz) => <option key={tz} value={tz}>{tz}</option>)}
           </select>
           <p className="basis-full text-xs text-ink-muted sm:basis-auto sm:flex-1">
@@ -121,11 +121,11 @@ export default function UploadPage() {
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files?.[0]) }}
-          className={`glass flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors ${dragging ? 'border-heat/70 bg-heat/10' : 'border-white/15 hover:border-white/30'}`}>
+          className={`glass flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors ${dragging ? 'border-heat/70 bg-heat/10' : 'border-ink/15 hover:border-ink/30'}`}>
           {busy ? <Loader2 className="h-9 w-9 animate-spin text-heat" /> : <UploadCloud className="h-9 w-9 text-heat" />}
           <div className="mt-3 font-medium">{busy ? phaseLabel : 'Drop a CSV or Parquet file, or click to browse'}</div>
           {typeof phase === 'number' ? (
-            <div className="mt-3 h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-white/10" role="progressbar"
+            <div className="mt-3 h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-ink/10" role="progressbar"
               aria-valuenow={Math.round(phase * 100)} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full rounded-full bg-heat transition-[width]" style={{ width: `${phase * 100}%` }} />
             </div>
@@ -183,7 +183,7 @@ export default function UploadPage() {
       <Card title="Sample datasets" subtitle="Explore without uploading anything.">
         <ul className="space-y-3">
           {datasets.filter((d) => d.kind === 'sample').map((d) => (
-            <li key={d.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <li key={d.id} className="rounded-xl border border-ink/10 bg-ink/[0.02] p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex gap-3">
                   <Database className="mt-0.5 h-4 w-4 shrink-0 text-cool" />
@@ -193,7 +193,7 @@ export default function UploadPage() {
                       {d.simulated && <SimulatedBadge />}
                       {!d.simulated && d.role === 'demo' && <RealDataBadge />}
                       {d.role === 'mismatch' && (
-                        <span className="rounded-full border border-bad/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-red-200">
+                        <span className="rounded-full border border-bad/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink">
                           Schema mismatch demo
                         </span>
                       )}
@@ -201,12 +201,12 @@ export default function UploadPage() {
                     <LocationTag location={d.location} className="mt-1" />
                     <div className="mt-0.5 text-xs text-ink-muted">{d.description}</div>
                     {!d.available && (
-                      <div className="mt-1 text-xs text-amber-200/80">Not installed. See data/samples/README.md for setup.</div>
+                      <div className="mt-1 text-xs text-ink-muted">Not installed. See data/samples/README.md for setup.</div>
                     )}
                   </div>
                 </div>
                 <button disabled={!d.available || checking === d.id} onClick={() => use(d.id)}
-                  className="flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/15 disabled:opacity-40">
+                  className="flex shrink-0 items-center gap-1 rounded-lg bg-ink/10 px-3 py-1.5 text-xs font-medium hover:bg-ink/15 disabled:opacity-40">
                   {checking === d.id && <Loader2 className="h-3 w-3 animate-spin" />}
                   {d.role === 'mismatch' ? 'Check schema' : 'Use'}
                 </button>

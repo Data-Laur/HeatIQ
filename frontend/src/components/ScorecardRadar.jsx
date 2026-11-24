@@ -10,8 +10,8 @@ export default function ScorecardRadar({ axes, overall, grade }) {
         {/* Side margins + a smaller radius leave room for the longest labels
             ("Data Quality", "Heat Volume") so they aren't clipped at the edges. */}
         <RadarChart data={axes} outerRadius="64%" margin={{ top: 8, right: 48, bottom: 8, left: 48 }}>
-          <PolarGrid stroke="rgb(255 255 255 / 0.1)" />
-          <PolarAngleAxis dataKey="label" tick={{ fill: '#94a0b8', fontSize: 11 }} />
+          <PolarGrid stroke="var(--chart-polar)" />
+          <PolarAngleAxis dataKey="label" tick={{ fill: 'var(--color-ink-muted)', fontSize: 11 }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
           <Tooltip
             content={({ active, payload }) =>
@@ -23,7 +23,7 @@ export default function ScorecardRadar({ axes, overall, grade }) {
             }
           />
           <Radar dataKey="score" stroke={COLORS.heat} strokeWidth={2} fill={COLORS.heat} fillOpacity={0.25}
-            dot={{ r: 3, fill: COLORS.heat, stroke: '#0b1020', strokeWidth: 2 }}
+            dot={{ r: 3, fill: COLORS.heat, stroke: 'var(--color-surface)', strokeWidth: 2 }}
             animationDuration={1200} />
         </RadarChart>
       </ResponsiveContainer>

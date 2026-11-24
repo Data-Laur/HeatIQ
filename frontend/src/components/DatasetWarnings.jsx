@@ -19,7 +19,7 @@ export default function DatasetWarnings() {
   return (
     <div className="space-y-2">
       {simulated && (
-        <div className="flex items-start gap-2 rounded-xl border border-model/40 bg-model/10 px-4 py-3 text-sm text-violet-100">
+        <div className="flex items-start gap-2 rounded-xl border border-model/40 bg-model/10 px-4 py-3 text-sm text-ink">
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
             <span className="font-semibold">{SIMULATED_LABEL}.</span> Not real facility data: use it to explore

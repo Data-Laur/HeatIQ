@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import { DatasetProvider } from './context/DatasetContext'
 import { ViewModeProvider } from './context/ViewModeContext'
+import { ThemeProvider } from './context/ThemeContext'
 import Layout from './components/Layout'
 import UploadPage from './pages/UploadPage'
 import DashboardPage from './pages/DashboardPage'
@@ -16,6 +17,7 @@ import RetrofitPage from './pages/RetrofitPage'
 // calls in dev, that's why. Production runs them once.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    <ThemeProvider>
     <BrowserRouter>
       <DatasetProvider>
         <ViewModeProvider>
@@ -31,5 +33,6 @@ createRoot(document.getElementById('root')).render(
         </ViewModeProvider>
       </DatasetProvider>
     </BrowserRouter>
+    </ThemeProvider>
   </StrictMode>,
 )

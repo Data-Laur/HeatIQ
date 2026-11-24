@@ -39,10 +39,10 @@ export default function TimePair({ iso, end, tz = 'UTC', range = false, compact 
 export function DualTimeTick({ x, y, payload, tz = 'UTC', withHour = false }) {
   return (
     <g transform={`translate(${x},${y})`}>
-      <text dy={12} textAnchor="middle" fill="#94a0b8" fontSize={11}>
+      <text dy={12} textAnchor="middle" fill="var(--color-ink-muted)" fontSize={11}>
         {fmt.tick(payload.value, tz, withHour)}
       </text>
-      <text dy={25} textAnchor="middle" fill="#64708a" fontSize={10}>
+      <text dy={25} textAnchor="middle" fill="var(--color-ink-faint)" fontSize={10}>
         {fmt.tick(payload.value, 'UTC', withHour)} UTC
       </text>
     </g>

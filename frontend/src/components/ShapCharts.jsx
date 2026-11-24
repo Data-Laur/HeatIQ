@@ -42,13 +42,13 @@ export function ShapWaterfall({ point, baseValue }) {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }} barCategoryGap={4}>
-        <CartesianGrid stroke="rgb(255 255 255 / 0.06)" horizontal={false} />
+        <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
         <XAxis type="number" domain={[Math.max(0, lo - pad), hi + pad]}
           // Narrow ranges need more decimals, or ticks read "0.86, 0.86, 0.88".
           tickFormatter={(v) => fmt.n(v, hi - lo < 0.1 ? 3 : 2)}
           allowDataOverflow {...axisProps} />
         <YAxis type="category" dataKey="name" width={110} {...axisProps} />
-        <Tooltip cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+        <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const r = payload[0].payload
@@ -62,7 +62,7 @@ export function ShapWaterfall({ point, baseValue }) {
         <Bar dataKey="value" stackId="w" radius={4} animationDuration={600}>
           {rows.map((r) => <Cell key={r.name} fill={fill[r.kind]} />)}
         </Bar>
-        <ReferenceLine x={baseValue} stroke="rgb(255 255 255 / 0.25)" strokeDasharray="3 3" />
+        <ReferenceLine x={baseValue} stroke="var(--chart-cursor)" strokeDasharray="3 3" />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -76,7 +76,7 @@ export function ShapImportance({ importance }) {
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }} barCategoryGap={6}>
         <XAxis type="number" tickFormatter={(v) => fmt.n(v, 2)} {...axisProps} />
         <YAxis type="category" dataKey="name" width={110} {...axisProps} />
-        <Tooltip cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+        <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
             <TooltipShell title={payload[0].payload.name}
               rows={[['Mean |SHAP|', `${fmt.n(payload[0].value, 3)} MW`, COLORS.model]]} />

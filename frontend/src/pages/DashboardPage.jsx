@@ -60,7 +60,7 @@ export default function DashboardPage() {
 
       {sus.data && (
         <Link to="/sustainability"
-          className="glass flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.07]">
+          className="glass flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-ink/[0.07]">
           <span className="flex items-center gap-2 font-medium text-ink"><Leaf className="h-4 w-4 text-cool" aria-hidden />Sustainability</span>
           <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.pct(sus.data.energy.erf * 100)}</span> of facility energy reused</span>
           <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.n(sus.data.carbon.net_avoided_t, 0)} t</span> CO₂ avoided per year</span>
@@ -84,7 +84,7 @@ export default function DashboardPage() {
           {showData && <table className="mt-2 w-full text-xs">
             <tbody>
               {d.axes.map((a) => (
-                <tr key={a.key} className="border-t border-white/5">
+                <tr key={a.key} className="border-t border-ink/5">
                   <td className="py-1.5 text-ink-muted">{a.label}</td>
                   <td className="py-1.5 text-right tabular-nums">{a.score}</td>
                   <td className="py-1.5 pl-3 text-right text-ink-muted tabular-nums">×{a.weight}</td>

@@ -50,7 +50,7 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
           <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={36} minTickGap={56} />
           <YAxis domain={domain} tickFormatter={(v) => `${v}°`} width={44} {...axisProps} />
           <Tooltip
-            cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+            cursor={{ stroke: 'var(--chart-cursor)' }}
             content={({ active, payload }) =>
               active && payload?.length ? (
                 <TooltipShell
@@ -72,7 +72,7 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
             fill="url(#tempFill)"
             baseValue={domain[0]}
             dot={false}
-            activeDot={{ r: 4, strokeWidth: 2, stroke: '#0b1020' }}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-surface)' }}
             isAnimationActive
             animationDuration={1800}
             animationEasing="ease-out"
@@ -92,7 +92,7 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
         <AxisTimeNote tz={tz} />
         <button
           onClick={() => setRunKey((k) => k + 1)}
-          className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-white/5 hover:text-ink"
+          className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-ink/5 hover:text-ink"
           aria-label="Replay animation"
         >
           <RotateCcw className="h-3.5 w-3.5" /> Replay
