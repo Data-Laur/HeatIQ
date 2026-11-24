@@ -130,5 +130,7 @@ Sources: [Microsoft, Sweden Central sustainability fact sheet](https://datacente
 - **Every PR to `main`:** ruff and pytest for the backend; eslint and a build for the frontend.
 - **Push to `main`:** build the production image, push it to ACR as `:<sha>` and `:latest`, then run `az containerapp update`.
 
-Azure login uses OIDC, so the repo stores no secrets. Setup steps are in
-[infra/azure/README.md](infra/azure/README.md).
+Azure sign-in uses OIDC with a managed identity, so no Azure passwords are
+stored anywhere. Setup steps are in [infra/azure/README.md](infra/azure/README.md).
+
+**Live:** https://heatiq.gentlecoast-7d1906c2.swedencentral.azurecontainerapps.io (Sweden Central)
