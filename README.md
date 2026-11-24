@@ -90,11 +90,44 @@ Interactive docs are at http://localhost:8000/docs.
 11. **Data-quality checks.** Telemetry with no continuity from one reading to
     the next is flagged, because forecasts from it would be meaningless.
 
+## Hosting region and carbon
+
+The same workload emits very different amounts of CO₂ depending on where it
+runs. A server draws roughly the same power anywhere, but the carbon intensity
+of the electricity behind it (grams of CO₂ per kWh) varies more than tenfold
+between grids. Coal- and gas-heavy grids sit at several hundred gCO₂/kWh;
+hydro-, wind- and nuclear-heavy grids sit at a few tens.
+
+**HeatIQ deploys to Azure Sweden Central (`swedencentral`).**
+
+| Region | Typical grid intensity | Notes |
+|---|---|---|
+| **Sweden Central** ✅ | ~15–80 gCO₂/kWh | Mostly hydro and wind. Microsoft's designated "sustainable datacenter region", with 24/7 hourly carbon-free energy matching. |
+| Norway East | ~20–50 gCO₂/kWh | Hydro-dominated. A near-equal alternative. |
+| France Central | ~50–150 gCO₂/kWh | Nuclear-heavy. |
+
+These ranges are indicative and vary by hour and season. For current values,
+check [Electricity Maps](https://app.electricitymaps.com/) for the region's
+grid zone.
+
+**Tradeoffs:**
+
+- **Latency:** users in North America see about 100–150 ms extra round-trip time. That's fine for a dashboard, but would matter for latency-sensitive APIs.
+- **Data residency:** uploads are processed in the EU. Confirm this is acceptable before loading customer data that has residency requirements.
+- **Not the whole footprint:** grid intensity covers operational emissions only. Embodied carbon (manufacturing the hardware) is the same wherever it runs. Scale-to-zero (`--min-replicas 0`) also reduces emissions, by running nothing when nobody is using the app.
+
+It's a fitting choice for this project: HeatIQ exists to cut data centers'
+energy waste, so it should run where its own electricity is clean.
+
+Sources: [Microsoft, Sweden Central sustainability fact sheet](https://datacenters.microsoft.com/globe/pdfs/sustainability/factsheets/Sweden%20(Sweden%20Central).pdf);
+[Microsoft ISE blog, location and time shifting in Azure](https://devblogs.microsoft.com/ise/?p=15109);
+[CarbonCue region mapping guide](https://cyrilbaah.github.io/carboncue/guides/regions).
+
 ## CI/CD
 
 `.github/workflows/ci.yml` runs three jobs:
 
-- **Every push:** ruff and pytest for the backend; eslint and a build for the frontend.
+- **Every PR to `main`:** ruff and pytest for the backend; eslint and a build for the frontend.
 - **Push to `main`:** build the production image, push it to ACR as `:<sha>` and `:latest`, then run `az containerapp update`.
 
 Azure login uses OIDC, so the repo stores no secrets. Setup steps are in

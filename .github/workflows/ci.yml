@@ -1,6 +1,6 @@
 # CI/CD for HeatIQ.
 #
-#   every push / PR  -> lint + test backend, build frontend   (fast feedback)
+#   every PR to main -> lint + test backend, build frontend   (fast feedback)
 #   push to main     -> also build the prod image and push it to Azure
 #                       Container Registry (ACR), then (optionally) roll it
 #                       out to Azure Container Apps.
@@ -10,8 +10,12 @@
 
 name: ci
 
+# `push` is limited to main. With a bare `push:`, every commit on a PR branch
+# ran CI twice (once for the push, once for the PR) -- double the minutes for
+# the same result. PRs cover feature branches; `push` to main covers merges.
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 

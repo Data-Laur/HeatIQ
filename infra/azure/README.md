@@ -15,7 +15,15 @@ GitHub Actions --(OIDC)--> Azure
 ## 1. Create the resources
 
 ```bash
-RG=heatiq-rg; LOC=eastus; ACR=heatiqacr; ENV=heatiq-env; APP=heatiq
+# Sweden Central: chosen for its low-carbon grid (see "Hosting region and
+# carbon" in the root README). Norway East is a near-equal alternative.
+RG=heatiq-rg; LOC=swedencentral; ACR=heatiqacr; ENV=heatiq-env; APP=heatiq
+
+# Check that Container Apps is offered in the region before creating anything.
+# The output should include "Sweden Central".
+az provider show -n Microsoft.App \
+  --query "resourceTypes[?resourceType=='managedEnvironments'].locations[]" -o tsv
+
 az group create -n $RG -l $LOC
 az acr create -g $RG -n $ACR --sku Basic
 az containerapp env create -g $RG -n $ENV -l $LOC
