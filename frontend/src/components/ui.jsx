@@ -1,6 +1,6 @@
 // Small presentational building blocks shared by every page. Keeping these
 // dumb (props in, JSX out, no data fetching) makes them trivial to reuse.
-import { AlertTriangle, FlaskConical, Loader2 } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, FlaskConical, Loader2, MapPin } from 'lucide-react'
 
 export function Card({ title, subtitle, action, className = '', children }) {
   return (
@@ -43,9 +43,10 @@ export function Loading({ label = 'Loading…' }) {
   )
 }
 
-export function ErrorNote({ error }) {
+export function ErrorNote({ error, onOpenSample }) {
   if (!error) return null
-  if (error.detail?.error === 'schema_mismatch') return <SchemaMismatchCard detail={error.detail} />
+  if (error.detail?.error === 'schema_mismatch')
+    return <SchemaMismatchCard detail={error.detail} onOpenSample={onOpenSample} />
   return (
     <div role="alert" className="flex items-start gap-2 rounded-xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-red-200">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -61,6 +62,27 @@ export function Notice({ children, tone = 'warn' }) {
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <div>{children}</div>
     </div>
+  )
+}
+
+/** Real, measured facility data: the counterpart to SimulatedBadge. */
+export function RealDataBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-cool/50 bg-cool/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-cyan-100">
+      <BadgeCheck className="h-3 w-3" aria-hidden />
+      Real facility data
+    </span>
+  )
+}
+
+/** Where a facility is. A quiet tag, so the dataset name stays scannable. */
+export function LocationTag({ location, className = '' }) {
+  if (!location) return null
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs text-ink-muted ${className}`}>
+      <MapPin className="h-3 w-3" aria-hidden />
+      {location}
+    </span>
   )
 }
 
@@ -101,9 +123,24 @@ export function TooltipShell({ title, rows }) {
  * The reader is often a facilities engineer exporting from a BMS, so the
  * goal is "they know exactly what to export next", not "they saw an error".
  */
-export function SchemaMismatchCard({ detail }) {
+export function SchemaMismatchCard({ detail, onOpenSample }) {
+  const known = detail.known_source
   return (
     <div role="alert" className="space-y-4 rounded-2xl border border-bad/30 bg-bad/[0.07] p-5 text-sm">
+      {known && (
+        // Recognised raw export: the most useful thing to say is "you don't
+        // need to upload this, it's already here".
+        <div className="rounded-xl border border-cool/40 bg-cool/10 p-4 text-cyan-50">
+          <div className="font-medium">This looks like the {known.name}.</div>
+          <div className="mt-1 text-xs text-cyan-100/80">{known.how}</div>
+          {onOpenSample && (
+            <button onClick={() => onOpenSample(known.sample_id)}
+              className="mt-3 rounded-lg bg-cool px-3 py-1.5 text-xs font-medium text-white hover:brightness-110">
+              Open the prepared sample →
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
         <div>

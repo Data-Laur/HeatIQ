@@ -139,3 +139,31 @@ def test_sample_timezones(client):
     assert items["frontier"]["timezone"] == "US/Eastern"
     assert items["oslo-eqcam"]["timezone"] == "Europe/Oslo"
     assert items["synthetic-small"]["timezone"] == "UTC"
+
+
+def test_check_columns_endpoint(client):
+    ok = client.post(
+        "/api/check-columns", json={"columns": ["time", "IT Power (kW)", "Supply Temp (F)"]}
+    )
+    assert ok.status_code == 200
+    bad = client.post("/api/check-columns", json={"columns": ["Time", "CPU1_Temperature"]})
+    assert bad.status_code == 422
+    assert bad.json()["detail"]["known_source"] is None
+
+
+def test_raw_oslo_header_is_recognised(client):
+    cols = ["timestamp", "GHI", "IT_Load", "Total_Load", "CoolingPower", "PUE", "OutletTemp"]
+    d = client.post("/api/check-columns", json={"columns": cols}).json()["detail"]
+    assert d["known_source"]["sample_id"] == "oslo-eqcam"
+
+
+def test_config_exposes_upload_limit(client):
+    cfg = client.get("/api/config").json()
+    assert cfg["max_upload_mb"] == 50
+    assert "UTC" in cfg["timezones"]
+
+
+def test_sample_locations(client):
+    items = {d["id"]: d for d in client.get("/api/datasets").json()}
+    assert items["frontier"]["location"] == "Oak Ridge, Tennessee"
+    assert items["synthetic-small"]["location"] is None

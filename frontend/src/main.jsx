@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import { DatasetProvider } from './context/DatasetContext'
+import { ViewModeProvider } from './context/ViewModeContext'
 import Layout from './components/Layout'
 import UploadPage from './pages/UploadPage'
 import DashboardPage from './pages/DashboardPage'
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <DatasetProvider>
+        <ViewModeProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<UploadPage />} />
@@ -22,6 +24,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="forecast" element={<ForecastPage />} />
           </Route>
         </Routes>
+        </ViewModeProvider>
       </DatasetProvider>
     </BrowserRouter>
   </StrictMode>,

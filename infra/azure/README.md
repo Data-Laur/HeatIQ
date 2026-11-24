@@ -80,7 +80,7 @@ PRINCIPAL_ID=$(az identity show -g $RG -n heatiq-github --query principalId -o t
 az identity federated-credential create -g $RG --identity-name heatiq-github \
   -n github-production \
   --issuer https://token.actions.githubusercontent.com \
-  --subject "repo:Data-Laur/HeatIQ:environment:production" \
+  --subject "repo:Data-Laur@227709007/HeatIQ@1468953005:environment:production" \
   --audiences api://AzureADTokenExchange
 
 # Least privilege: push images, update THIS app, read the resource group.
@@ -90,6 +90,11 @@ role AcrPush     $(az acr show -n $ACR --query id -o tsv)
 role Contributor $(az containerapp show -g $RG -n $APP --query id -o tsv)
 role Reader      $(az group show -n $RG --query id -o tsv)
 ```
+
+**The subject must match GitHub's token exactly.** This repo's tokens use the
+immutable-ID format, `owner@<owner-id>/repo@<repo-id>`, which survives renames.
+If sign-in fails with `AADSTS700213`, copy the subject from that error message
+into the credential.
 
 The subject ends in `environment:production` because the publish job declares
 `environment: production`. GitHub then issues the token for the environment,

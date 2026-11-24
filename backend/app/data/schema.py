@@ -246,6 +246,9 @@ class SchemaMismatch(SchemaError):
     missing_recommended: list[dict]
     found: list[str]
     hints: list[dict]
+    # Set when the header matches a raw export we already know (e.g. the
+    # NUHEIC Oslo file), so the UI can point to the prepared sample instead.
+    known_source: dict | None = None
 
     def __post_init__(self):
         names = ", ".join(m["requirement"] for m in self.missing_required)
@@ -259,6 +262,7 @@ class SchemaMismatch(SchemaError):
             "missing_recommended": self.missing_recommended,
             "found": self.found,
             "hints": self.hints,
+            "known_source": self.known_source,
         }
 
 
@@ -321,7 +325,37 @@ def check_columns(columns) -> None:
         missing_recommended=missing_recommended,
         found=[str(c) for c in columns],
         hints=hints,
+        known_source=identify_known_source(columns),
     )
+
+
+# Raw exports we've seen before, recognised by a few distinctive column names.
+# When someone uploads one, we can say "this is the X export, and it's already
+# prepared as a sample" instead of a generic "missing columns" error.
+KNOWN_SOURCES: list[dict] = [
+    {
+        "sample_id": "oslo-eqcam",
+        "name": "NUHEIC Oslo EQCAM export",
+        "signature": {"IT_Load", "Total_Load", "CoolingPower", "OutletTemp"},
+        "how": "It's already available, mapped and resampled, as the Oslo EQCAM sample. "
+        "To re-prepare it yourself, run app/data/prepare_oslo.py.",
+    },
+    {
+        "sample_id": "frontier",
+        "name": "ORNL Frontier cooling export",
+        "signature": {"Frontier Compute Power", "Overall_WasteHeat"},
+        "how": "It's already available, mapped, as the Frontier sample. To re-prepare it "
+        "yourself, run app/data/prepare_frontier.py.",
+    },
+]
+
+
+def identify_known_source(columns) -> dict | None:
+    cols = {str(c).replace("\xa0", " ").strip() for c in columns}
+    for src in KNOWN_SOURCES:
+        if src["signature"] <= cols:
+            return {k: v for k, v in src.items() if k != "signature"}
+    return None
 
 
 # Lag-1 autocorrelation below this means consecutive readings are basically
