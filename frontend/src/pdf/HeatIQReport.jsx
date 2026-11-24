@@ -56,6 +56,7 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
         <Text style={s.muted}>Waste heat recovery assessment</Text>
 
         <Text style={s.h2}>{dataset.name}</Text>
+        {dataset.location && <Text style={s.muted}>{dataset.location}</Text>}
         {dataset.simulated && (
           // Reports get forwarded without the app around them, so the label
           // has to live in the document itself.

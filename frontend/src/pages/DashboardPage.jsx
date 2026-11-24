@@ -11,6 +11,8 @@ import ExportPdfButton from '../components/ExportPdfButton'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { fmt } from '../lib/format'
 import TimePair from '../components/TimePair'
+import { useViewMode } from '../context/ViewModeContext'
+import { LocationTag } from '../components/ui'
 
 export default function DashboardPage() {
   const { datasetId } = useDataset()
@@ -19,6 +21,7 @@ export default function DashboardPage() {
   // useCallback gives a stable function identity, so the child's effect that
   // calls onResult doesn't re-run on every parent render.
   const onBizResult = useCallback((r) => setBizCase(r), [])
+  const { showData } = useViewMode()
 
   if (sc.loading && !sc.data) return <Loading label="Scoring dataset…" />
   if (sc.error) return <ErrorNote error={sc.error} />
@@ -32,6 +35,7 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{d.dataset.name}</h1>
+          <LocationTag location={d.dataset.location} />
           <div className="mt-2 max-w-xl">
             <TimePair iso={d.dataset.start} end={d.dataset.end} tz={tz} range />
           </div>
@@ -60,8 +64,8 @@ export default function DashboardPage() {
 
         <Card title="Recovery readiness" subtitle="Weighted 0–100 score across five factors">
           <ScorecardRadar axes={d.axes} overall={d.overall} grade={d.grade} />
-          {/* Table view of the same numbers: accessible, and exact. */}
-          <table className="mt-2 w-full text-xs">
+          {/* Table view of the same numbers, with weights: Data view only. */}
+          {showData && <table className="mt-2 w-full text-xs">
             <tbody>
               {d.axes.map((a) => (
                 <tr key={a.key} className="border-t border-white/5">
@@ -71,7 +75,7 @@ export default function DashboardPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
         </Card>
       </div>
 

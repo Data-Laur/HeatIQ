@@ -39,6 +39,8 @@ class SampleSpec:
     # "Simulated dataset for demo purposes" so a screenshot or forwarded report
     # can never be mistaken for a real facility's numbers.
     simulated: bool = False
+    # Where the facility is (shown next to the name). None for synthetic data.
+    location: str | None = None
     # Facility timezone: how naive timestamps are read, and what the UI shows
     # as "Facility Time" next to UTC.
     timezone: str = schema.DEFAULT_TIMEZONE
@@ -51,7 +53,8 @@ SAMPLES: list[SampleSpec] = [
         id="frontier",
         name="Frontier (ORNL)",
         description="Exascale supercomputer, warm-water cooled. ~12 MW average compute "
-        "(peaks 28 MW), calendar year 2023.",
+        "(peaks 28 MW), 2023.",
+        location="Oak Ridge, Tennessee",
         filename="frontier.csv",
         source="Frontier_Cooling_Data.csv (ORNL), mapped by app/data/prepare_frontier.py",
         timezone="US/Eastern",  # Oak Ridge, Tennessee
@@ -64,6 +67,7 @@ SAMPLES: list[SampleSpec] = [
         source="NUHEIC_Oslo_EQCAM_Dataset.csv, mapped by app/data/prepare_oslo.py",
         simulated=True,
         timezone="Europe/Oslo",
+        location="Oslo, Norway",
     ),
     SampleSpec(
         id="synthetic-small",
@@ -82,6 +86,7 @@ SAMPLES: list[SampleSpec] = [
         source="Tu Wien_Vienna_Dataset2_Combined.csv (first 3,000 rows)",
         role="mismatch",
         timezone="Europe/Vienna",
+        location="Vienna, Austria",
     ),
 ]
 
@@ -98,6 +103,7 @@ class Dataset:
     missing: list[str] = field(default_factory=list)
     simulated: bool = False
     timezone: str = schema.DEFAULT_TIMEZONE
+    location: str | None = None
 
     def summary(self) -> dict:
         ts = self.df[schema.TIMESTAMP]
@@ -109,6 +115,7 @@ class Dataset:
             "source": self.source,
             "simulated": self.simulated,
             "timezone": self.timezone,
+            "location": self.location,
             "rows": len(self.df),
             "start": ts.min().isoformat() if len(ts) else None,
             "end": ts.max().isoformat() if len(ts) else None,
@@ -179,6 +186,7 @@ class DatasetStore:
             missing=schema.missing_features(df),
             simulated=spec.simulated,
             timezone=spec.timezone,
+            location=spec.location,
         )
 
     # -- public API ---------------------------------------------------------

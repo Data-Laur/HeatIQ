@@ -1,6 +1,7 @@
 import { useDataset } from '../context/DatasetContext'
 import { FlaskConical } from 'lucide-react'
 import { Notice, SIMULATED_LABEL } from './ui'
+import { useViewMode } from '../context/ViewModeContext'
 
 /**
  * Data-quality warnings raised while normalising the selected dataset (e.g.
@@ -9,7 +10,10 @@ import { Notice, SIMULATED_LABEL } from './ui'
  */
 export default function DatasetWarnings() {
   const { summary } = useDataset()
-  const warnings = summary?.normalization?.warnings ?? []
+  // Data-quality warnings (autocorrelation, unit conversions...) are for the
+  // data audience. The "simulated" label is shown to everyone, always.
+  const { showData } = useViewMode()
+  const warnings = showData ? (summary?.normalization?.warnings ?? []) : []
   const simulated = summary?.simulated
   if (!warnings.length && !simulated) return null
   return (

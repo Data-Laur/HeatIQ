@@ -7,7 +7,9 @@ export default function ScorecardRadar({ axes, overall, grade }) {
   return (
     <div className="relative">
       <ResponsiveContainer width="100%" height={300}>
-        <RadarChart data={axes} outerRadius="72%">
+        {/* Side margins + a smaller radius leave room for the longest labels
+            ("Data Quality", "Heat Volume") so they aren't clipped at the edges. */}
+        <RadarChart data={axes} outerRadius="64%" margin={{ top: 8, right: 48, bottom: 8, left: 48 }}>
           <PolarGrid stroke="rgb(255 255 255 / 0.1)" />
           <PolarAngleAxis dataKey="label" tick={{ fill: '#94a0b8', fontSize: 11 }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />

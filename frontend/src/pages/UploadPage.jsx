@@ -5,7 +5,10 @@ import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Database, Loader2, UploadCloud } from 'lucide-react'
 import { api } from '../api/client'
 import { useDataset } from '../context/DatasetContext'
-import { Card, ErrorNote, Notice, SimulatedBadge } from '../components/ui'
+import { Card, ErrorNote, LocationTag, Notice, RealDataBadge, SimulatedBadge } from '../components/ui'
+import { formatMB, readCsvHeader } from '../lib/fileChecks'
+import { useViewMode } from '../context/ViewModeContext'
+import { ApiError } from '../api/client'
 
 // Mirrors REQUIRED_GROUPS / RECOMMENDED in backend/app/data/schema.py.
 const COLUMNS = [
@@ -28,8 +31,12 @@ export default function UploadPage() {
   const [checking, setChecking] = useState(null)
   // Options come from the API (single source of truth with server-side
   // validation); the fallback keeps the form usable if that call fails.
-  const tzOptions = useAsync(() => api.timezones(), [])
+  const config = useAsync(() => api.config(), [])
   const [timezone, setTimezone] = useState('UTC')
+  // null when idle; 'checking' | number 0..1 (uploading) | 'analysing'
+  const [phase, setPhase] = useState(null)
+  const { showData } = useViewMode()
+  const maxMB = config.data?.max_upload_mb ?? 50
 
   async function handleFile(file) {
     if (!file) return
@@ -37,7 +44,22 @@ export default function UploadPage() {
     setError(null)
     setResult(null)
     try {
-      const summary = await api.upload(file, timezone)
+      // 1. Columns first: the most specific, most useful error. Reads only
+      //    the header row, so it's instant even for a 135 MB file.
+      setPhase('checking')
+      const header = await readCsvHeader(file)
+      if (header) await api.checkColumns(header)
+
+      // 2. Size: fail instantly instead of after a long upload.
+      if (file.size > maxMB * 1024 * 1024) {
+        throw new ApiError(413,
+          `This file is ${formatMB(file.size)}; the limit is ${maxMB} MB. Try a gzipped CSV (.csv.gz) or ` +
+          'Parquet, which are typically 3–10× smaller, or export hourly instead of minute-level data.')
+      }
+
+      // 3. Upload with progress, then the server normalizes and analyses.
+      setPhase(0)
+      const summary = await api.upload(file, timezone, (p) => setPhase(p < 1 ? p : 'analysing'))
       setResult(summary)
       setDatasetId(summary.id)
       refresh()
@@ -45,8 +67,15 @@ export default function UploadPage() {
       setError(e)
     } finally {
       setBusy(false)
+      setPhase(null)
     }
   }
+
+  const phaseLabel =
+    phase === 'checking' ? 'Checking columns…'
+      : phase === 'analysing' ? 'Analysing…'
+        : typeof phase === 'number' ? `Uploading… ${Math.round(phase * 100)}%`
+          : 'Analysing…'
 
   // Validate a sample before opening it. The schema-mismatch demo fails here
   // and shows the structured error inline, instead of opening an empty dashboard.
@@ -79,8 +108,8 @@ export default function UploadPage() {
         <div className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3">
           <label htmlFor="facility-tz" className="text-sm font-medium">Facility timezone</label>
           <select id="facility-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}
-            className="rounded-lg border border-white/10 bg-surface/80 px-2 py-1.5 text-sm text-ink">
-            {(tzOptions.data ?? ['UTC']).map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+            className="select rounded-lg border border-white/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+            {(config.data?.timezones ?? ['UTC']).map((tz) => <option key={tz} value={tz}>{tz}</option>)}
           </select>
           <p className="basis-full text-xs text-ink-muted sm:basis-auto sm:flex-1">
             Timestamps without a UTC offset are read in this timezone. Dates are shown in facility time and UTC.
@@ -94,13 +123,20 @@ export default function UploadPage() {
           onDrop={(e) => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files?.[0]) }}
           className={`glass flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors ${dragging ? 'border-heat/70 bg-heat/10' : 'border-white/15 hover:border-white/30'}`}>
           {busy ? <Loader2 className="h-9 w-9 animate-spin text-heat" /> : <UploadCloud className="h-9 w-9 text-heat" />}
-          <div className="mt-3 font-medium">{busy ? 'Analysing…' : 'Drop a CSV or Parquet file, or click to browse'}</div>
-          <div className="mt-1 text-xs text-ink-muted">Any sample rate; resampled to hourly. Max 50 MB.</div>
+          <div className="mt-3 font-medium">{busy ? phaseLabel : 'Drop a CSV or Parquet file, or click to browse'}</div>
+          {typeof phase === 'number' ? (
+            <div className="mt-3 h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-white/10" role="progressbar"
+              aria-valuenow={Math.round(phase * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-heat transition-[width]" style={{ width: `${phase * 100}%` }} />
+            </div>
+          ) : (
+            <div className="mt-1 text-xs text-ink-muted">Any sample rate; resampled to hourly. Max {maxMB} MB.</div>
+          )}
           <input ref={inputRef} type="file" accept=".csv,.gz,.parquet" className="hidden"
             onChange={(e) => handleFile(e.target.files?.[0])} />
         </button>
 
-        <ErrorNote error={error} />
+        <ErrorNote error={error} onOpenSample={use} />
 
         {result && (
           <Card title={`Loaded ${result.name}`} subtitle={`${result.rows.toLocaleString()} hourly rows · ${result.timezone}`}
@@ -119,13 +155,14 @@ export default function UploadPage() {
             {result.missing.length > 0 && (
               <p className="mt-3 text-xs text-ink-muted">Missing for forecasting: {result.missing.join(', ')}</p>
             )}
-            {/* Show what we did to the user's data. Transparency builds trust. */}
-            <div className="mt-3 space-y-1 text-xs text-ink-muted">
+            {/* Show what we did to the user's data. Transparency builds trust.
+                Data view only: business users don't need resampling details. */}
+            {showData && <div className="mt-3 space-y-1 text-xs text-ink-muted">
               {result.normalization.resampled_from && <div>Resampled from {result.normalization.resampled_from} to 1 h.</div>}
               {result.normalization.localized_from && <div>Timestamps had no UTC offset; read as {result.normalization.localized_from} local time.</div>}
               {Object.entries(result.normalization.renamed).map(([a, b]) => <div key={a}>Renamed “{a}” → {b}</div>)}
               {Object.entries(result.normalization.converted).map(([a, b]) => <div key={a}>Converted {a} → {b}</div>)}
-            </div>
+            </div>}
             {result.normalization.warnings.map((w) => <div key={w} className="mt-3"><Notice>{w}</Notice></div>)}
           </Card>
         )}
@@ -154,13 +191,15 @@ export default function UploadPage() {
                     <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       {d.name}
                       {d.simulated && <SimulatedBadge />}
+                      {!d.simulated && d.role === 'demo' && <RealDataBadge />}
                       {d.role === 'mismatch' && (
                         <span className="rounded-full border border-bad/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-red-200">
                           Schema mismatch demo
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-ink-muted">{d.description}</div>
+                    <LocationTag location={d.location} className="mt-1" />
+                    <div className="mt-0.5 text-xs text-ink-muted">{d.description}</div>
                     {!d.available && (
                       <div className="mt-1 text-xs text-amber-200/80">Not installed. See data/samples/README.md for setup.</div>
                     )}

@@ -45,18 +45,47 @@ async function request(path, { method = 'GET', body, signal, isForm = false } = 
   return res.json()
 }
 
+/**
+ * Upload with a progress callback.
+ *
+ * fetch() can't report UPLOAD progress (only download), so this one call uses
+ * the older XMLHttpRequest API, whose `upload.onprogress` event fires as bytes
+ * leave the browser. Errors are turned into the same ApiError as request().
+ */
+function uploadWithProgress(file, timezone, onProgress) {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('timezone', timezone)
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', '/api/upload')
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total)
+    xhr.onload = () => {
+      let data = null
+      try {
+        data = JSON.parse(xhr.responseText)
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(data)
+      const d = data?.detail
+      const msg = typeof d === 'string' ? d : d?.message || `${xhr.status} ${xhr.statusText}`
+      reject(new ApiError(xhr.status, msg, typeof d === 'object' ? d : null))
+    }
+    xhr.onerror = () => reject(new ApiError(0, 'Network error during upload. Check your connection and try again.'))
+    xhr.send(form)
+  })
+}
+
 const qs = (params) => new URLSearchParams(params).toString()
 
 export const api = {
   datasets: () => request('/api/datasets'),
   dataset: (id) => request(`/api/datasets/${encodeURIComponent(id)}`),
   timezones: () => request('/api/timezones'),
-  upload: (file, timezone = 'UTC') => {
-    const form = new FormData()
-    form.append('file', file)
-    form.append('timezone', timezone)
-    return request('/api/upload', { method: 'POST', body: form, isForm: true })
-  },
+  config: () => request('/api/config'),
+  checkColumns: (columns) => request('/api/check-columns', { method: 'POST', body: { columns } }),
+  upload: (file, timezone = 'UTC', onProgress) => uploadWithProgress(file, timezone, onProgress),
   scorecard: (datasetId, signal) => request(`/api/scorecard?${qs({ dataset_id: datasetId })}`, { signal }),
   businessCaseDefaults: () => request('/api/business-case/defaults'),
   businessCase: (datasetId, assumptions, signal) =>
