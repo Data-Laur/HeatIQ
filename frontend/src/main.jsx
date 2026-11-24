@@ -9,6 +9,7 @@ import UploadPage from './pages/UploadPage'
 import DashboardPage from './pages/DashboardPage'
 import ForecastPage from './pages/ForecastPage'
 import SustainabilityPage from './pages/SustainabilityPage'
+import RetrofitPage from './pages/RetrofitPage'
 
 // StrictMode intentionally runs effects twice in development to surface bugs
 // such as effects that don't clean up after themselves. If you see two API
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="forecast" element={<ForecastPage />} />
             <Route path="sustainability" element={<SustainabilityPage />} />
+            <Route path="retrofit" element={<RetrofitPage />} />
           </Route>
         </Routes>
         </ViewModeProvider>

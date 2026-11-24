@@ -85,6 +85,8 @@ export const api = {
   timezones: () => request('/api/timezones'),
   config: () => request('/api/config'),
   sustainabilityDefaults: () => request('/api/sustainability/defaults'),
+  retrofit: (datasetId, assumptions, signal) =>
+    request('/api/retrofit', { method: 'POST', body: { dataset_id: datasetId, assumptions }, signal }),
   sustainability: (datasetId, assumptions, signal) =>
     request('/api/sustainability', { method: 'POST', body: { dataset_id: datasetId, assumptions }, signal }),
   checkColumns: (columns) => request('/api/check-columns', { method: 'POST', body: { columns } }),
