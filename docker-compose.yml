@@ -1,0 +1,48 @@
+# Local development stack:   docker compose up --build
+#   API      -> http://localhost:8000/docs   (auto-reloads on backend edits)
+#   Frontend -> http://localhost:5173        (Vite HMR on frontend edits)
+#
+# This file is for DEV ONLY. Production uses the root Dockerfile (one image).
+services:
+  api:
+    build:
+      context: .                     # repo root, so the image can see data/
+      dockerfile: backend/Dockerfile.dev
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false              # works on a fresh clone without .env
+    environment:
+      HEATIQ_DATA_DIR: /app/data/samples
+      HEATIQ_MODEL_DIR: /app/backend/models
+      # File-change events don't always cross the VM boundary on Docker
+      # Desktop (Mac/Windows). Polling is slower but always works.
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./backend:/app/backend
+      - ./data:/app/data
+      # Anonymous volume "masks" backend/.venv from your host, so a Mac/Windows
+      # virtualenv never shadows the Linux packages installed in the image.
+      - /app/backend/.venv
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.dev
+    ports: ["5173:5173"]
+    environment:
+      # Inside the compose network the API's hostname is its service name.
+      VITE_API_PROXY: http://api:8000
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app/frontend
+      # Same trick: keep the container's node_modules (built for Linux) rather
+      # than your host's, which may contain macOS-native binaries.
+      - /app/frontend/node_modules
+    depends_on:
+      api:
+        condition: service_healthy

@@ -1,0 +1,25 @@
+# pyproject.toml holds *tool configuration* for the backend. We still install
+# deps from requirements.txt (simpler for Docker layer caching), but ruff and
+# pytest read their settings from here so CI and your editor agree.
+
+[project]
+name = "heatiq-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F = pyflakes + pycodestyle basics, I = import sorting, B = bugbear (common
+# bug patterns), UP = pyupgrade (modern syntax), SIM = simplifications.
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# B008: FastAPI's `Depends(...)` / `File(...)` in defaults is the idiomatic
+# pattern, not a bug, so we silence that one rule.
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# -ra prints a short summary of skipped/failed tests at the end of the run.
+addopts = "-ra -q"

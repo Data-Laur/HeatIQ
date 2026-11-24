@@ -1,0 +1,28 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import './index.css'
+import { DatasetProvider } from './context/DatasetContext'
+import Layout from './components/Layout'
+import UploadPage from './pages/UploadPage'
+import DashboardPage from './pages/DashboardPage'
+import ForecastPage from './pages/ForecastPage'
+
+// StrictMode intentionally runs effects twice in development to surface bugs
+// such as effects that don't clean up after themselves. If you see two API
+// calls in dev, that's why. Production runs them once.
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <BrowserRouter>
+      <DatasetProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<UploadPage />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="forecast" element={<ForecastPage />} />
+          </Route>
+        </Routes>
+      </DatasetProvider>
+    </BrowserRouter>
+  </StrictMode>,
+)

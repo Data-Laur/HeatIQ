@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Trained model artifacts are rebuilt by `make train` / the Docker build.
+# We don't commit binaries that can be regenerated from code + data: it keeps
+# diffs reviewable and guarantees the model always matches the training code.
+backend/models/*
+!backend/models/.gitkeep
+
+# Node
+node_modules/
+frontend/dist/
+
+# Local env / secrets -- never commit these
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Raw downloads (prepared CSVs in data/samples are committed; raw zips are not)
+data/raw/
+# The raw Oslo (135 MB) and TU Wien (184 MB) files exceed GitHub's 100 MB
+# per-file limit. We commit small derived files instead (see data/samples/README.md).
+data/samples/NUHEIC_Oslo_EQCAM_Dataset.csv
+data/samples/Tu Wien_Vienna_Dataset2_Combined.csv

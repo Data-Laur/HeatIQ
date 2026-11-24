@@ -1,0 +1,35 @@
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { TooltipShell } from './ui'
+import { COLORS } from '../lib/chartTheme'
+
+/** Five-axis readiness radar plus the overall letter grade in the centre. */
+export default function ScorecardRadar({ axes, overall, grade }) {
+  return (
+    <div className="relative">
+      <ResponsiveContainer width="100%" height={300}>
+        <RadarChart data={axes} outerRadius="72%">
+          <PolarGrid stroke="rgb(255 255 255 / 0.1)" />
+          <PolarAngleAxis dataKey="label" tick={{ fill: '#94a0b8', fontSize: 11 }} />
+          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+          <Tooltip
+            content={({ active, payload }) =>
+              active && payload?.length ? (
+                <TooltipShell title={payload[0].payload.label}
+                  rows={[['Score', `${payload[0].value} / 100`, COLORS.heat],
+                    ['Weight', `${Math.round(payload[0].payload.weight * 100)}%`]]} />
+              ) : null
+            }
+          />
+          <Radar dataKey="score" stroke={COLORS.heat} strokeWidth={2} fill={COLORS.heat} fillOpacity={0.25}
+            dot={{ r: 3, fill: COLORS.heat, stroke: '#0b1020', strokeWidth: 2 }}
+            animationDuration={1200} />
+        </RadarChart>
+      </ResponsiveContainer>
+      {/* pointer-events-none so the overlay never blocks the radar's hover */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <div className="text-3xl font-bold text-ink drop-shadow">{grade}</div>
+        <div className="text-[11px] text-ink-muted tabular-nums">{overall} / 100</div>
+      </div>
+    </div>
+  )
+}

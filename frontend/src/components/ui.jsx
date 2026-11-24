@@ -1,0 +1,163 @@
+// Small presentational building blocks shared by every page. Keeping these
+// dumb (props in, JSX out, no data fetching) makes them trivial to reuse.
+import { AlertTriangle, FlaskConical, Loader2 } from 'lucide-react'
+
+export function Card({ title, subtitle, action, className = '', children }) {
+  return (
+    <section className={`glass rounded-2xl p-5 ${className}`}>
+      {(title || action) && (
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            {title && <h2 className="text-sm font-semibold tracking-wide text-ink">{title}</h2>}
+            {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+          </div>
+          {action}
+        </header>
+      )}
+      {children}
+    </section>
+  )
+}
+
+/** A stat tile. `tone` colors a small marker, never the number itself, so
+ *  the value is always readable and meaning never relies on color alone. */
+export function Kpi({ label, value, hint, tone }) {
+  const dot = { heat: 'bg-heat', cool: 'bg-cool', good: 'bg-good', bad: 'bg-bad', model: 'bg-model' }[tone]
+  return (
+    <div className="glass rounded-xl px-4 py-3">
+      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+        {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />}
+        {label}
+      </div>
+      <div className="mt-1 text-xl font-semibold tabular-nums text-ink">{value}</div>
+      {hint && <div className="mt-0.5 text-xs text-ink-muted">{hint}</div>}
+    </div>
+  )
+}
+
+export function Loading({ label = 'Loading…' }) {
+  return (
+    <div className="flex items-center gap-2 py-10 text-sm text-ink-muted justify-center">
+      <Loader2 className="h-4 w-4 animate-spin" /> {label}
+    </div>
+  )
+}
+
+export function ErrorNote({ error }) {
+  if (!error) return null
+  if (error.detail?.error === 'schema_mismatch') return <SchemaMismatchCard detail={error.detail} />
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-red-200">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>{error.message || String(error)}</span>
+    </div>
+  )
+}
+
+export function Notice({ children, tone = 'warn' }) {
+  const cls = tone === 'warn' ? 'border-heat/30 bg-heat/10 text-amber-100' : 'border-cool/30 bg-cool/10 text-cyan-100'
+  return (
+    <div className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${cls}`}>
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>{children}</div>
+    </div>
+  )
+}
+
+/** Label for generated data. Exact wording is deliberate: it must survive
+ *  being screenshotted or forwarded without any surrounding context. */
+export const SIMULATED_LABEL = 'Simulated dataset for demo purposes'
+
+export function SimulatedBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-model/50 bg-model/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-violet-200">
+      <FlaskConical className="h-3 w-3" aria-hidden />
+      {SIMULATED_LABEL}
+    </span>
+  )
+}
+
+/** Shared tooltip shell so every chart's hover card looks the same. */
+export function TooltipShell({ title, rows }) {
+  return (
+    <div className="glass min-w-[280px] rounded-lg px-3 py-2 text-xs shadow-xl" style={{ background: 'rgb(15 20 38 / 0.92)' }}>
+      {title && <div className="mb-2 border-b border-white/10 pb-2 font-medium text-ink">{title}</div>}
+      {rows.map(([label, value, color]) => (
+        <div key={label} className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-ink-muted">
+            {color && <span className="h-2 w-2 rounded-full" style={{ background: color }} />}
+            {label}
+          </span>
+          <span className="tabular-nums text-ink">{value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Renders the API's structured schema-mismatch error: what's missing, why
+ * the near-miss columns don't count, and what would be nice to have.
+ * The reader is often a facilities engineer exporting from a BMS, so the
+ * goal is "they know exactly what to export next", not "they saw an error".
+ */
+export function SchemaMismatchCard({ detail }) {
+  return (
+    <div role="alert" className="space-y-4 rounded-2xl border border-bad/30 bg-bad/[0.07] p-5 text-sm">
+      <div className="flex items-start gap-2">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+        <div>
+          <div className="font-medium text-red-100">{detail.message}</div>
+          <div className="mt-0.5 text-xs text-ink-muted">
+            HeatIQ needs to know how much heat a site produces and how hot it is.
+            {detail.missing_required.length > 1 ? ' This file covers neither.' : ' This file is missing one of the two.'}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Required, missing</div>
+        <ul className="space-y-2">
+          {detail.missing_required.map((m) => (
+            <li key={m.requirement} className="rounded-lg bg-white/[0.03] px-3 py-2">
+              <div className="font-medium capitalize text-ink">{m.requirement}</div>
+              <div className="mt-0.5 text-xs text-ink-muted">
+                One of: {m.columns.map((c, i) => (
+                  <span key={c}>{i > 0 && ' or '}<code className="font-mono text-ink">{c}</code></span>
+                ))}
+              </div>
+              <div className="mt-0.5 text-xs text-ink-muted">{m.help}</div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {detail.hints.length > 0 && (
+        <div>
+          <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Columns that look close but don’t qualify</div>
+          <ul className="space-y-1 text-xs text-ink-muted">
+            {detail.hints.map((h) => <li key={h.column}>{h.hint}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {detail.missing_recommended.length > 0 && (
+        <div>
+          <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Also useful</div>
+          <ul className="space-y-1 text-xs text-ink-muted">
+            {detail.missing_recommended.map((m) => (
+              <li key={m.column}><code className="font-mono text-ink">{m.column}</code>: {m.help}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <details className="text-xs text-ink-muted">
+        <summary className="cursor-pointer hover:text-ink">Columns found in this file ({detail.found.length})</summary>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {detail.found.map((c) => <code key={c} className="rounded bg-white/5 px-1.5 py-0.5 font-mono">{c}</code>)}
+        </div>
+      </details>
+    </div>
+  )
+}

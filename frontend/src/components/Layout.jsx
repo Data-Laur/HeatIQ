@@ -1,0 +1,52 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { Flame } from 'lucide-react'
+import { useDataset } from '../context/DatasetContext'
+
+const links = [
+  { to: '/', label: 'Upload' },
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/forecast', label: 'Forecast' },
+]
+
+export default function Layout() {
+  const { datasets, datasetId, setDatasetId } = useDataset()
+  // The schema-mismatch demo can't be analysed, so it isn't selectable here;
+  // it lives on the Upload page where its error is explained.
+  const available = datasets.filter((d) => d.available && d.role !== 'mismatch')
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      {/* Sticky top bar. Offset by the safe-area inset so it clears phone notches. */}
+      <header className="sticky z-20 -mx-4 mb-6 px-4 pt-4 sm:-mx-6 sm:px-6" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
+        <nav className="glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5">
+          <div className="mr-2 flex items-center gap-2 font-semibold">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-heat to-cool">
+              <Flame className="h-4 w-4 text-white" />
+            </span>
+            HeatIQ
+          </div>
+          <div className="flex gap-1">
+            {links.map((l) => (
+              <NavLink key={l.to} to={l.to} end
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? 'bg-white/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                {l.label}
+              </NavLink>
+            ))}
+          </div>
+          <label className="ml-auto flex items-center gap-2 text-xs text-ink-muted">
+            Dataset
+            <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)}
+              className="rounded-lg border border-white/10 bg-surface/80 px-2 py-1.5 text-sm text-ink">
+              {available.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}{d.simulated ? ' (simulated)' : ''}</option>
+              ))}
+              {!available.some((d) => d.id === datasetId) && <option value={datasetId}>{datasetId}</option>}
+            </select>
+          </label>
+        </nav>
+      </header>
+      <Outlet />
+    </div>
+  )
+}

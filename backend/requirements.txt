@@ -1,0 +1,16 @@
+# Runtime dependencies. Versions are pinned with == so that the image you test
+# in CI is byte-for-byte the image you ship. Unpinned deps are the #1 cause of
+# "it worked yesterday" production incidents.
+fastapi==0.121.2
+uvicorn[standard]==0.38.0
+python-multipart==0.0.20   # required by FastAPI for multipart file uploads
+pydantic==2.12.4
+pydantic-settings==2.12.0
+pandas==2.3.3
+numpy==2.3.5
+pyarrow==22.0.0            # lets users upload .parquet as well as .csv
+# xgboost-cpu is the official CPU-only build of XGBoost (same `import xgboost`).
+# The default `xgboost` wheel bundles CUDA + NCCL GPU libraries (~600 MB) that
+# a CPU-only Container App can never use. Smaller image = faster pulls and
+# faster cold starts when Azure scales from zero.
+xgboost-cpu==3.1.1
