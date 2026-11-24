@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.analytics import business_case, forecast, scorecard
+from app.analytics import business_case, forecast, scorecard, sustainability
 from app.config import Settings, get_settings
 from app.data.store import DatasetStore
 from app.deps import get_heat_model, get_store, load_dataset
@@ -77,3 +77,33 @@ def business_case_defaults() -> dict:
     slider follows automatically.
     """
     return business_case.Assumptions.model_json_schema()
+
+
+class SustainabilityRequest(BaseModel):
+    dataset_id: str
+    assumptions: sustainability.SustainabilityAssumptions = Field(
+        default_factory=sustainability.SustainabilityAssumptions
+    )
+
+
+@router.post("/sustainability")
+def post_sustainability(
+    req: SustainabilityRequest,
+    store: DatasetStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    ds = load_dataset(store, req.dataset_id)
+    try:
+        return sustainability.compute(ds.df, req.assumptions, settings.threshold_c, ds.timezone)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@router.get("/sustainability/defaults")
+def sustainability_defaults() -> dict:
+    """Slider bounds + defaults from the Pydantic model, plus grid presets."""
+    return {
+        "schema": sustainability.SustainabilityAssumptions.model_json_schema(),
+        "grid_presets": sustainability.GRID_PRESETS,
+        "grid_source": sustainability.GRID_SOURCE,
+    }

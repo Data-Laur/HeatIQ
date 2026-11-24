@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Leaf } from 'lucide-react'
 import { api } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import { useDataset } from '../context/DatasetContext'
@@ -22,6 +24,9 @@ export default function DashboardPage() {
   // calls onResult doesn't re-run on every parent render.
   const onBizResult = useCallback((r) => setBizCase(r), [])
   const { showData } = useViewMode()
+  // Headline sustainability numbers, woven into the dashboard. Default
+  // assumptions: the Sustainability page is where they get tuned.
+  const sus = useAsync((signal) => api.sustainability(datasetId, {}, signal), [datasetId])
 
   if (sc.loading && !sc.data) return <Loading label="Scoring dataset…" />
   if (sc.error) return <ErrorNote error={sc.error} />
@@ -52,6 +57,17 @@ export default function DashboardPage() {
         <Kpi label={`Hours ≥ ${d.threshold_c} °C`} value={fmt.pct(k.pct_hours_above_threshold, 1)} hint="direct-reuse ready" tone="heat" />
         <Kpi label="Indicative PUE" value={fmt.n(k.indicative_pue, 3)} hint={`capture ratio ${fmt.n(k.capture_ratio)}`} />
       </div>
+
+      {sus.data && (
+        <Link to="/sustainability"
+          className="glass flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.07]">
+          <span className="flex items-center gap-2 font-medium text-ink"><Leaf className="h-4 w-4 text-cool" aria-hidden />Sustainability</span>
+          <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.pct(sus.data.energy.erf * 100)}</span> of facility energy reused</span>
+          <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.n(sus.data.carbon.net_avoided_t, 0)} t</span> CO₂ avoided per year</span>
+          <span className="text-ink-muted">≈ <span className="tabular-nums text-ink">{fmt.n(sus.data.carbon.homes_heated, 0)}</span> homes heated</span>
+          <span className="ml-auto text-xs text-ink-muted">Details →</span>
+        </Link>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card title="Supply temperature vs direct-reuse threshold"
