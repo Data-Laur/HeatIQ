@@ -22,7 +22,7 @@ export default [
       // ESLint core doesn't understand JSX usage of variables; this keeps
       // "unused var" from firing on components only used in JSX.
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true, allowExportNames: ['useDataset', 'useViewMode', 'VIEW_MODES'] }],
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true, allowExportNames: ['useDataset', 'useViewMode', 'VIEW_MODES', 'useTheme'] }],
     },
   },
 ]

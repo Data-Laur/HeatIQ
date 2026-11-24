@@ -19,7 +19,7 @@ export default function HeatChart({ data, tz = 'UTC' }) {
         <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={36} minTickGap={56} />
         <YAxis width={44} tickFormatter={(v) => fmt.n(v, 1)} {...axisProps} />
         <Tooltip
-          cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+          cursor={{ stroke: 'var(--chart-cursor)' }}
           content={({ active, payload }) =>
             active && payload?.length ? (
               <TooltipShell title={<TimePair iso={payload[0].payload.t} tz={tz} compact />}

@@ -110,8 +110,8 @@ export default function BusinessCasePanel({ datasetId, onResult }) {
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="year" {...axisProps} />
                 <YAxis tickFormatter={fmt.usd} width={56} {...axisProps} />
-                <ReferenceLine y={0} stroke="rgb(255 255 255 / 0.35)" />
-                <Tooltip cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+                <ReferenceLine y={0} stroke="var(--chart-ref)" />
+                <Tooltip cursor={{ stroke: 'var(--chart-cursor)' }}
                   content={({ active, payload }) => active && payload?.length ? (
                     <TooltipShell title={`Year ${payload[0].payload.year}`}
                       rows={[['Cumulative', fmt.usd(payload[0].payload.cumulative), COLORS.model],

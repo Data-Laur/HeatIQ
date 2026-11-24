@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { Flame } from 'lucide-react'
+import { Flame, Moon, Sun } from 'lucide-react'
 import { useDataset } from '../context/DatasetContext'
 import { VIEW_MODES, useViewMode } from '../context/ViewModeContext'
+import { useTheme } from '../context/ThemeContext'
 
 const links = [
   { to: '/', label: 'Upload' },
@@ -18,6 +19,7 @@ export default function Layout() {
   // it lives on the Upload page where its error is explained.
   const available = datasets.filter((d) => d.available && d.role !== 'mismatch')
   const { mode, setMode } = useViewMode()
+  const { theme, toggle } = useTheme()
 
   // Once the page scrolls, content slides under the sticky bar. A see-through
   // glass bar then shows text behind text, so we make it nearly opaque.
@@ -34,7 +36,7 @@ export default function Layout() {
       {/* Sticky top bar. Offset by the safe-area inset so it clears phone notches. */}
       {/* Sticky on tablets and up only: on a phone the wrapped bar would cover a third of the screen. */}
       <header className="relative z-20 sm:sticky -mx-4 mb-6 px-4 pt-4 sm:-mx-6 sm:px-6" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
-        <nav className={`glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 transition-[background-color,box-shadow] duration-300 ${scrolled ? '!bg-[rgb(13_18_36/0.94)] shadow-2xl' : ''}`}>
+        <nav className={`glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 transition-[background-color,box-shadow] duration-300 ${scrolled ? '!bg-[var(--nav-solid)] shadow-2xl' : ''}`}>
           <div className="mr-2 flex items-center gap-2 font-semibold">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-heat to-cool">
               <Flame className="h-4 w-4 text-white" />
@@ -46,17 +48,23 @@ export default function Layout() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? 'bg-white/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                  `rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
                 {l.label}
               </NavLink>
             ))}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-3">
+          {/* Light / dark toggle. The icon shows the theme you'll switch TO. */}
+          <button onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            className="rounded-lg border border-ink/10 bg-surface/60 p-1.5 text-ink-muted transition-colors hover:text-ink">
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           {/* Business / Data / Both: a segmented control, one choice at a time. */}
-          <div role="radiogroup" aria-label="View" className="flex rounded-lg border border-white/10 bg-surface/60 p-0.5 text-xs">
+          <div role="radiogroup" aria-label="View" className="flex rounded-lg border border-ink/10 bg-surface/60 p-0.5 text-xs">
             {VIEW_MODES.map((m) => (
               <button key={m.id} role="radio" aria-checked={mode === m.id} onClick={() => setMode(m.id)}
-                className={`rounded-md px-2.5 py-1 transition-colors ${mode === m.id ? 'bg-white/15 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                className={`rounded-md px-2.5 py-1 transition-colors ${mode === m.id ? 'bg-ink/15 text-ink' : 'text-ink-muted hover:text-ink'}`}>
                 {m.label}
               </button>
             ))}
@@ -64,7 +72,7 @@ export default function Layout() {
           <label className="flex items-center gap-2 text-xs text-ink-muted">
             Dataset
             <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)}
-              className="select rounded-lg border border-white/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+              className="select rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
               {available.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}{d.simulated ? ' (simulated)' : ''}

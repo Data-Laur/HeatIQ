@@ -2,8 +2,16 @@
 
 /* Design tokens. Tailwind v4 is configured in CSS (no tailwind.config.js):
    each --color-* below becomes a utility, e.g. `text-heat`, `bg-cool/20`.
-   Chart colors were run through a CVD (colorblindness) validator against the
-   dark surface, so the categorical series stay distinguishable. */
+
+   THEMING: these are the DARK values (the default). The light theme, further
+   down, overrides the same variables under :root[data-theme="light"]. Because
+   every utility reads the variable at runtime, nothing else has to change:
+   `bg-ink/10` is a faint white wash on dark and a faint navy wash on light.
+   Rule for components: never hard-code a color; use a token.
+
+   Chart colors were run through a CVD (colorblindness) validator against EACH
+   theme's surface. They're different steps of the same hues: a color that
+   reads well on navy is too light on white. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -13,8 +21,60 @@
   --color-model: #8b6cf0;  /* model output / forecast */
   --color-ink: #e6e9f2;
   --color-ink-muted: #94a0b8;
+  --color-ink-faint: #64708a;
   --color-good: #22c55e;
   --color-bad: #ef4444;
+}
+
+/* Non-color theme values (Tailwind doesn't need utilities for these). */
+:root {
+  color-scheme: dark;              /* native scrollbars, form controls */
+  --glow-heat: rgb(217 119 6 / 0.18);
+  --glow-cool: rgb(14 165 183 / 0.16);
+  --glow-model: rgb(139 108 240 / 0.12);
+  --glass-bg: rgb(255 255 255 / 0.045);
+  --glass-border: rgb(255 255 255 / 0.09);
+  --glass-highlight: rgb(255 255 255 / 0.06);
+  --glass-shadow: rgb(0 0 0 / 0.5);
+  --nav-solid: rgb(13 18 36 / 0.94);
+  --tooltip-bg: rgb(15 20 38 / 0.92);
+  --chart-grid: rgb(255 255 255 / 0.06);
+  --chart-axis: rgb(148 160 184 / 0.5);
+  --chart-cursor: rgb(255 255 255 / 0.25);
+  --chart-cursor-fill: rgb(255 255 255 / 0.04);
+  --chart-ref: rgb(255 255 255 / 0.35);
+  --chart-polar: rgb(255 255 255 / 0.1);
+}
+
+/* LIGHT theme: same token names, light-surface values. Series colors are
+   darker steps of the same hues, validated against #f6f7fb (lightness band,
+   chroma, colorblind separation, >= 3:1 contrast all PASS). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-surface: #f6f7fb;
+  --color-heat: #c2620a;
+  --color-cool: #0891b2;
+  --color-model: #7c3aed;
+  --color-ink: #141a2e;
+  --color-ink-muted: #5b6478;
+  --color-ink-faint: #8a93a6;
+  --color-good: #15803d;
+  --color-bad: #dc2626;
+  --glow-heat: rgb(234 138 30 / 0.16);
+  --glow-cool: rgb(8 145 178 / 0.12);
+  --glow-model: rgb(124 58 237 / 0.08);
+  --glass-bg: rgb(255 255 255 / 0.7);
+  --glass-border: rgb(20 26 46 / 0.09);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --glass-shadow: rgb(20 26 46 / 0.12);
+  --nav-solid: rgb(255 255 255 / 0.95);
+  --tooltip-bg: rgb(255 255 255 / 0.97);
+  --chart-grid: rgb(20 26 46 / 0.08);
+  --chart-axis: rgb(91 100 120 / 0.5);
+  --chart-cursor: rgb(20 26 46 / 0.25);
+  --chart-cursor-fill: rgb(20 26 46 / 0.04);
+  --chart-ref: rgb(20 26 46 / 0.4);
+  --chart-polar: rgb(20 26 46 / 0.12);
 }
 
 html, body, #root { min-height: 100%; }
@@ -25,9 +85,9 @@ body {
   /* Two soft radial "glows" behind the glass panels. Glassmorphism only reads
      as glass when there's something colourful behind the blur. */
   background-image:
-    radial-gradient(60rem 40rem at 10% -10%, rgb(217 119 6 / 0.18), transparent 60%),
-    radial-gradient(50rem 40rem at 110% 20%, rgb(14 165 183 / 0.16), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 120%, rgb(139 108 240 / 0.12), transparent 60%);
+    radial-gradient(60rem 40rem at 10% -10%, var(--glow-heat), transparent 60%),
+    radial-gradient(50rem 40rem at 110% 20%, var(--glow-cool), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 120%, var(--glow-model), transparent 60%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
@@ -35,11 +95,11 @@ body {
 /* A reusable "glass" utility: translucent fill + backdrop blur + hairline
    border + inner highlight. `@utility` lets it compose with other classes. */
 @utility glass {
-  background: rgb(255 255 255 / 0.045);
+  background: var(--glass-bg);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgb(255 255 255 / 0.09);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 30px -10px var(--glass-shadow);
 }
 
 /* Range-slider styling (sliders are the main interaction on the dashboard). */
@@ -63,3 +123,6 @@ input[type="range"] { accent-color: var(--color-heat); }
   background-position: right 0.7rem center;
   background-size: 1rem;
 }
+
+/* Smooth the switch between themes (colors only, not layout). */
+body, .glass { transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }

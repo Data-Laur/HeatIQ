@@ -36,9 +36,9 @@ export default function ExportPdfButton({ dataset, scorecard, businessCase }) {
 
   return (
     <div className="flex items-center gap-2">
-      {error && <span className="text-xs text-red-300">{error}</span>}
+      {error && <span className="text-xs text-bad">{error}</span>}
       <button onClick={exportPdf} disabled={busy || !scorecard}
-        className="glass flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium text-ink hover:bg-white/10 disabled:opacity-50">
+        className="glass flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium text-ink hover:bg-ink/10 disabled:opacity-50">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
         Export PDF
       </button>

@@ -62,7 +62,7 @@ export default function RetrofitPage() {
           <div>
             <label htmlFor="network" className="text-xs text-ink-muted">Network type</label>
             <select id="network" value={assumptions.network} onChange={(e) => set('network', e.target.value)}
-              className="select mt-1 w-full rounded-lg border border-white/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+              className="select mt-1 w-full rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
               {r.networks.map((n) => (
                 <option key={n.key} value={n.key}>{n.label} · {n.supply_c}/{n.return_c} °C</option>
               ))}
@@ -92,7 +92,7 @@ export default function RetrofitPage() {
             </thead>
             <tbody>
               {r.equipment.map((e) => (
-                <tr key={e.item} className="border-t border-white/5 align-top">
+                <tr key={e.item} className="border-t border-ink/5 align-top">
                   <td className="py-2.5 pr-4 font-medium text-ink">
                     <span className="flex items-center gap-2"><Wrench className="h-3.5 w-3.5 text-ink-muted" aria-hidden />{e.item}</span>
                   </td>
@@ -111,7 +111,7 @@ export default function RetrofitPage() {
             <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by role">
               {ROLES.map((x) => (
                 <button key={x.id} onClick={() => setRole(x.id)} aria-pressed={role === x.id}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${role === x.id ? 'border-white/30 bg-white/10 text-ink' : 'border-white/10 text-ink-muted hover:text-ink'}`}>
+                  className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${role === x.id ? 'border-ink/30 bg-ink/10 text-ink' : 'border-ink/10 text-ink-muted hover:text-ink'}`}>
                   {x.label}
                 </button>
               ))}
@@ -126,7 +126,7 @@ export default function RetrofitPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
                     {f.title}
-                    <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide text-ink-muted">
+                    <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide text-ink-muted">
                       {f.role === 'all' ? 'Everyone' : ROLE_LABEL[f.role]}
                     </span>
                   </div>

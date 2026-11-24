@@ -77,7 +77,7 @@ export default function ForecastPage() {
           <div className="flex gap-1" role="group" aria-label="Forecast horizon">
             {HORIZONS.map((h) => (
               <button key={h} onClick={() => { setHorizon(h); setSelected(0) }} aria-pressed={horizon === h}
-                className={`rounded-lg px-2.5 py-1 text-xs ${horizon === h ? 'bg-white/15 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                className={`rounded-lg px-2.5 py-1 text-xs ${horizon === h ? 'bg-ink/15 text-ink' : 'text-ink-muted hover:text-ink'}`}>
                 {h === 168 ? '7 days' : `${h} h`}
               </button>
             ))}
@@ -115,7 +115,7 @@ export default function ForecastPage() {
             </Notice>
           )}
 
-          <div className={`grid grid-cols-2 gap-3 ${showData ? 'md:grid-cols-4' : 'md:grid-cols-3'} ${fc.loading ? 'opacity-60' : ''}`}>
+          <div className={`grid grid-cols-2 gap-3 ${showData && showBusiness ? 'md:grid-cols-3 xl:grid-cols-5' : showData ? 'md:grid-cols-4' : 'md:grid-cols-3'} ${fc.loading ? 'opacity-60' : ''}`}>
             <Kpi label="Forecast energy" value={fmt.mwh(total)} hint={`next ${horizon} h`} tone="model" />
             <Kpi label="Mean forecast" value={fmt.mw(total / f.points.length)} />
             {showBusiness && (
@@ -161,7 +161,7 @@ export default function ForecastPage() {
           {showData && <div className="grid gap-6 lg:grid-cols-2">
             <Card title={`Why ${fmt.mw(point.predicted_mw)} in the selected hour?`}
               subtitle={`SHAP waterfall: base value + contributions = prediction. Top driver: ${FEATURE_LABELS[point.top_driver]}.`}>
-              <div className="mb-3 rounded-lg bg-white/[0.03] px-3 py-2">
+              <div className="mb-3 rounded-lg bg-ink/[0.03] px-3 py-2">
                 <TimePair iso={point.t} tz={tz} />
               </div>
               <ShapWaterfall point={point} baseValue={f.base_value_mw} />
@@ -170,7 +170,7 @@ export default function ForecastPage() {
                 <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-cool" />Lowers waste heat</span>
               </div>
             </Card>
-            <Card title="What drives the forecast" subtitle="Mean |SHAP| across the horizon, in MW">
+            <Card title="Feature importance (SHAP)" subtitle="Mean |SHAP| across the horizon, in MW">
               <ShapImportance importance={f.importance} />
             </Card>
           </div>}

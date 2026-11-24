@@ -32,7 +32,7 @@ export default function ForecastChart({ history, points, selected, onSelect, tz 
         <CartesianGrid {...gridProps} />
         <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} withHour />} height={36} minTickGap={72} />
         <YAxis width={44} tickFormatter={(v) => fmt.n(v, 1)} domain={['auto', 'auto']} {...axisProps} />
-        <Tooltip cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }}
+        <Tooltip cursor={{ stroke: 'var(--chart-cursor)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const p = payload[0].payload
@@ -44,15 +44,15 @@ export default function ForecastChart({ history, points, selected, onSelect, tz 
             }
             return <TooltipShell title={<TimePair iso={p.t} tz={tz} compact />} rows={rows} />
           }} />
-        {now && <ReferenceLine x={now} stroke="rgb(255 255 255 / 0.3)" strokeDasharray="3 3"
-          label={{ value: 'now', fill: '#94a0b8', fontSize: 11, position: 'insideTopRight' }} />}
+        {now && <ReferenceLine x={now} stroke="var(--chart-ref)" strokeDasharray="3 3"
+          label={{ value: 'now', fill: 'var(--color-ink-muted)', fontSize: 11, position: 'insideTopRight' }} />}
         {selected != null && points[selected] && (
           <ReferenceLine x={points[selected].t} stroke={COLORS.model} strokeOpacity={0.6} />
         )}
         <Area dataKey="band" stroke="none" fill={COLORS.model} fillOpacity={0.15} isAnimationActive={false} />
         <Line dataKey="actual" stroke={COLORS.cool} strokeWidth={2} dot={false} isAnimationActive={false} />
         <Line dataKey="predicted" stroke={COLORS.model} strokeWidth={2} dot={false}
-          activeDot={{ r: 5, stroke: '#0b1020', strokeWidth: 2, cursor: 'pointer' }} animationDuration={1200} />
+          activeDot={{ r: 5, stroke: 'var(--color-surface)', strokeWidth: 2, cursor: 'pointer' }} animationDuration={1200} />
       </ComposedChart>
     </ResponsiveContainer>
   )
