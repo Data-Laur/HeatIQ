@@ -48,33 +48,63 @@ class Assumptions(BaseModel):
     grid_tco2_per_mwh: float = Field(0.37, ge=0, le=1.5)
 
 
-def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
+def energy_flows(
+    df: pd.DataFrame,
+    capture_fraction: float,
+    heat_pump_cop: float,
+    aux_power_fraction: float,
+    threshold_c: float,
+    temp_offset_c: float = 0.0,
+) -> dict:
+    """Annual heat delivered and electricity used by a heat-recovery system.
+
+    Shared by the business case and the sustainability page so both always
+    describe the same physical system. `temp_offset_c` shifts the supply
+    temperature to answer "what if the facility ran its coolant N degrees
+    hotter?" (a design decision for new builds and retrofits).
+    """
     d = df.dropna(subset=[schema.TARGET])
     if d.empty:
         raise ValueError("Dataset has no waste-heat values.")
 
-    source = d[schema.TARGET].to_numpy() * a.capture_fraction  # MW, per hour -> MWh
+    source = d[schema.TARGET].to_numpy() * capture_fraction  # MW, per hour -> MWh
     if "supply_temp_c" in d:
-        temp = d["supply_temp_c"].to_numpy()
+        temp = d["supply_temp_c"].to_numpy() + temp_offset_c
         # Unknown temperature hours are treated conservatively as "needs lift".
         direct_mask = np.nan_to_num(temp, nan=-np.inf) >= threshold_c
     else:
         direct_mask = np.zeros(len(d), dtype=bool)
 
     lift = ~direct_mask
-    cop = a.heat_pump_cop
+    cop = heat_pump_cop
     delivered_direct = source[direct_mask].sum()
     delivered_hp = (source[lift] * cop / (cop - 1)).sum()
-    hp_elec = (source[lift] * cop / (cop - 1) / cop).sum()  # = source / (cop-1)
-    aux_elec = source.sum() * a.aux_power_fraction
+    hp_elec = (source[lift] / (cop - 1)).sum()  # = delivered_hp / cop
+    aux_elec = source.sum() * aux_power_fraction
 
     factor = HOURS_PER_YEAR / len(d)  # each row is one hour after normalisation
-    delivered = (delivered_direct + delivered_hp) * factor
-    elec = (hp_elec + aux_elec) * factor
+    return {
+        "rows": d,
+        "factor": factor,
+        "source_mwh": float(source.sum() * factor),  # heat taken from the DC = "reused energy"
+        "delivered_mwh": float((delivered_direct + delivered_hp) * factor),
+        "electricity_mwh": float((hp_elec + aux_elec) * factor),
+        "pct_direct": float(direct_mask.mean()),
+        # Size equipment on the 95th-percentile load, not the peak: designing
+        # for the single highest hour over-sizes kit that sits idle 99% of the time.
+        "p95_kw": float(np.percentile(source, 95)) * 1000 * (1 + lift.mean() / (cop - 1)),
+    }
 
-    # Size capex on the 95th-percentile load, not the peak: designing for the
-    # single highest hour over-sizes equipment that sits idle 99% of the time.
-    p95_kw = float(np.percentile(source, 95)) * 1000 * (1 + lift.mean() / (cop - 1))
+
+def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
+    flows_ = energy_flows(
+        df, a.capture_fraction, a.heat_pump_cop, a.aux_power_fraction, threshold_c
+    )
+    factor = flows_["factor"]
+    delivered = flows_["delivered_mwh"]
+    elec = flows_["electricity_mwh"]
+    direct_share = flows_["pct_direct"]
+    p95_kw = flows_["p95_kw"]
     capex = p95_kw * a.capex_usd_per_kw
 
     revenue = delivered * a.heat_price_usd_per_mwh
@@ -94,7 +124,7 @@ def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
     return {
         "assumptions": a.model_dump(),
         "annualization_factor": round(factor, 3),
-        "pct_hours_direct": round(100 * float(direct_mask.mean()), 1),
+        "pct_hours_direct": round(100 * direct_share, 1),
         "annual_heat_delivered_mwh": round(delivered, 0),
         "annual_electricity_mwh": round(elec, 0),
         "recovery_capacity_kw": round(p95_kw, 0),

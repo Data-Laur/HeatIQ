@@ -55,6 +55,7 @@ click *Check schema* to see how HeatIQ rejects data it can't use.
 | `POST` | `/api/business-case` | `{dataset_id, assumptions}` → NPV, payback, CO₂, and cash flow. |
 | `GET` | `/api/business-case/defaults` | Slider bounds and defaults, taken from the Pydantic model. |
 | `POST` | `/api/forecast` | `{dataset_id, horizon_hours, load_scale}` → predictions, band, and per-hour SHAP. |
+| `POST` | `/api/sustainability` | `{dataset_id, assumptions}` → ERF/ERE, carbon with and without heat recovery, the coolant-temperature lever, and a grid comparison. |
 | `GET` | `/api/model` · `/api/health` | Model card · liveness probe. |
 
 Interactive docs are at http://localhost:8000/docs.

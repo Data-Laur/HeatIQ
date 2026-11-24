@@ -8,6 +8,7 @@ const links = [
   { to: '/', label: 'Upload' },
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/forecast', label: 'Forecast' },
+  { to: '/sustainability', label: 'Sustainability' },
 ]
 
 export default function Layout() {

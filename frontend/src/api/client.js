@@ -84,6 +84,9 @@ export const api = {
   dataset: (id) => request(`/api/datasets/${encodeURIComponent(id)}`),
   timezones: () => request('/api/timezones'),
   config: () => request('/api/config'),
+  sustainabilityDefaults: () => request('/api/sustainability/defaults'),
+  sustainability: (datasetId, assumptions, signal) =>
+    request('/api/sustainability', { method: 'POST', body: { dataset_id: datasetId, assumptions }, signal }),
   checkColumns: (columns) => request('/api/check-columns', { method: 'POST', body: { columns } }),
   upload: (file, timezone = 'UTC', onProgress) => uploadWithProgress(file, timezone, onProgress),
   scorecard: (datasetId, signal) => request(`/api/scorecard?${qs({ dataset_id: datasetId })}`, { signal }),
