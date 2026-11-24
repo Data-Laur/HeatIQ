@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.analytics import business_case, forecast, scorecard, sustainability
+from app.analytics import business_case, forecast, retrofit, scorecard, sustainability
 from app.config import Settings, get_settings
 from app.data.store import DatasetStore
 from app.deps import get_heat_model, get_store, load_dataset
@@ -107,3 +107,24 @@ def sustainability_defaults() -> dict:
         "grid_presets": sustainability.GRID_PRESETS,
         "grid_source": sustainability.GRID_SOURCE,
     }
+
+
+class RetrofitRequest(BaseModel):
+    dataset_id: str
+    assumptions: retrofit.RetrofitAssumptions = Field(default_factory=retrofit.RetrofitAssumptions)
+
+
+@router.post("/retrofit")
+def post_retrofit(
+    req: RetrofitRequest,
+    store: DatasetStore = Depends(get_store),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """Screening-level retrofit / new-build brief (not a design)."""
+    ds = load_dataset(store, req.dataset_id)
+    try:
+        return retrofit.compute(
+            ds.df, req.assumptions, settings.threshold_c, ds.timezone, simulated=ds.simulated
+        )
+    except (ValueError, KeyError) as e:
+        raise HTTPException(422, str(e)) from e

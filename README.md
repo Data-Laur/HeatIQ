@@ -56,6 +56,7 @@ click *Check schema* to see how HeatIQ rejects data it can't use.
 | `GET` | `/api/business-case/defaults` | Slider bounds and defaults, taken from the Pydantic model. |
 | `POST` | `/api/forecast` | `{dataset_id, horizon_hours, load_scale}` → predictions, band, and per-hour SHAP. |
 | `POST` | `/api/sustainability` | `{dataset_id, assumptions}` → ERF/ERE, carbon with and without heat recovery, the coolant-temperature lever, and a grid comparison. |
+| `POST` | `/api/retrofit` | `{dataset_id, assumptions}` → a screening-level retrofit brief: indicative equipment sizing, role-tagged watch-outs, and region notes. |
 | `GET` | `/api/model` · `/api/health` | Model card · liveness probe. |
 
 Interactive docs are at http://localhost:8000/docs.

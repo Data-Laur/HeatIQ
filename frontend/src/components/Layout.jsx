@@ -9,6 +9,7 @@ const links = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/forecast', label: 'Forecast' },
   { to: '/sustainability', label: 'Sustainability' },
+  { to: '/retrofit', label: 'Retrofit' },
 ]
 
 export default function Layout() {
@@ -31,7 +32,8 @@ export default function Layout() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
       {/* Sticky top bar. Offset by the safe-area inset so it clears phone notches. */}
-      <header className="sticky z-20 -mx-4 mb-6 px-4 pt-4 sm:-mx-6 sm:px-6" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
+      {/* Sticky on tablets and up only: on a phone the wrapped bar would cover a third of the screen. */}
+      <header className="relative z-20 sm:sticky -mx-4 mb-6 px-4 pt-4 sm:-mx-6 sm:px-6" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <nav className={`glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 transition-[background-color,box-shadow] duration-300 ${scrolled ? '!bg-[rgb(13_18_36/0.94)] shadow-2xl' : ''}`}>
           <div className="mr-2 flex items-center gap-2 font-semibold">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-heat to-cool">
@@ -39,7 +41,8 @@ export default function Layout() {
             </span>
             HeatIQ
           </div>
-          <div className="flex gap-1">
+          {/* Scrolls sideways on narrow screens instead of clipping the last links. */}
+          <div className="-mx-1 flex max-w-full gap-1 overflow-x-auto whitespace-nowrap px-1">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end
                 className={({ isActive }) =>
