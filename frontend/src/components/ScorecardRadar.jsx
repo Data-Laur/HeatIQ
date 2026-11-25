@@ -9,9 +9,9 @@ export default function ScorecardRadar({ axes, overall, grade }) {
       <ResponsiveContainer width="100%" height={300}>
         {/* Side margins + a smaller radius leave room for the longest labels
             ("Data Quality", "Heat Volume") so they aren't clipped at the edges. */}
-        <RadarChart data={axes} outerRadius="64%" margin={{ top: 8, right: 48, bottom: 8, left: 48 }}>
+        <RadarChart data={axes} outerRadius="58%" margin={{ top: 12, right: 72, bottom: 12, left: 72 }}>
           <PolarGrid stroke="var(--chart-polar)" />
-          <PolarAngleAxis dataKey="label" tick={{ fill: 'var(--color-ink-muted)', fontSize: 11 }} />
+          <PolarAngleAxis dataKey="label" tick={{ fill: 'var(--color-ink-muted)', fontSize: 14 }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
           <Tooltip
             content={({ active, payload }) =>
@@ -30,7 +30,7 @@ export default function ScorecardRadar({ axes, overall, grade }) {
       {/* pointer-events-none so the overlay never blocks the radar's hover */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
         <div className="text-3xl font-bold text-ink drop-shadow">{grade}</div>
-        <div className="text-[11px] text-ink-muted tabular-nums">{overall} / 100</div>
+        <div className="text-xs text-ink-muted tabular-nums">{overall} / 100</div>
       </div>
     </div>
   )

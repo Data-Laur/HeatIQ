@@ -18,7 +18,7 @@ function SignedLabel({ x, y, width, height, value }) {
   const neg = value < 0
   return (
     <text x={neg ? x + width - 6 : x + width + 6} y={y + height / 2} dy={4}
-      textAnchor={neg ? 'end' : 'start'} fill="var(--color-ink-muted)" fontSize={11}>
+      textAnchor={neg ? 'end' : 'start'} fill="var(--color-ink-muted)" fontSize={14}>
       {fmt.n(value, 0)}
     </text>
   )
@@ -207,7 +207,7 @@ function CarbonBars({ carbon: c }) {
       <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 64, left: 8, bottom: 0 }} barCategoryGap={8}>
         <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
         <XAxis type="number" domain={axis.domain} ticks={axis.ticks} tickFormatter={(v) => fmt.n(v, 0)} {...axisProps} />
-        <YAxis type="category" dataKey="name" width={150} {...axisProps} />
+        <YAxis type="category" dataKey="name" width={180} {...axisProps} />
         <ReferenceLine x={0} stroke="var(--chart-ref)" />
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
@@ -284,7 +284,7 @@ function GridComparison({ rows, current }) {
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 64, left: 8, bottom: 0 }} barCategoryGap={6}>
         <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
         <XAxis type="number" domain={axis.domain} ticks={axis.ticks} tickFormatter={(v) => fmt.n(v, 0)} {...axisProps} />
-        <YAxis type="category" dataKey="label" width={150}
+        <YAxis type="category" dataKey="label" width={185}
           tickFormatter={(v, i) => `${v} · ${data[i]?.g_per_kwh} g`} {...axisProps} />
         <ReferenceLine x={0} stroke="var(--chart-ref)" />
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}

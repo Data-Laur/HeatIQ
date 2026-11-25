@@ -25,7 +25,7 @@ export function Kpi({ label, value, hint, tone }) {
   const dot = { heat: 'bg-heat', cool: 'bg-cool', good: 'bg-good', bad: 'bg-bad', model: 'bg-model' }[tone]
   return (
     <div className="glass rounded-xl px-4 py-3">
-      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-ink-muted">
         {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />}
         {label}
       </div>
@@ -68,7 +68,7 @@ export function Notice({ children, tone = 'warn' }) {
 /** Real, measured facility data: the counterpart to SimulatedBadge. */
 export function RealDataBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-cool/50 bg-cool/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink">
+    <span className="inline-flex items-center gap-1 rounded-full border border-cool/50 bg-cool/15 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-ink">
       <BadgeCheck className="h-3 w-3" aria-hidden />
       Real facility data
     </span>
@@ -92,7 +92,7 @@ export const SIMULATED_LABEL = 'Simulated dataset for demo purposes'
 
 export function SimulatedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-model/50 bg-model/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink">
+    <span className="inline-flex items-center gap-1 rounded-full border border-model/50 bg-model/15 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-ink">
       <FlaskConical className="h-3 w-3" aria-hidden />
       {SIMULATED_LABEL}
     </span>
@@ -153,7 +153,7 @@ export function SchemaMismatchCard({ detail, onOpenSample }) {
       </div>
 
       <div>
-        <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Required, missing</div>
+        <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-ink-muted">Required, missing</div>
         <ul className="space-y-2">
           {detail.missing_required.map((m) => (
             <li key={m.requirement} className="rounded-lg bg-ink/[0.03] px-3 py-2">
@@ -171,7 +171,7 @@ export function SchemaMismatchCard({ detail, onOpenSample }) {
 
       {detail.hints.length > 0 && (
         <div>
-          <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Columns that look close but don’t qualify</div>
+          <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-ink-muted">Columns that look close but don’t qualify</div>
           <ul className="space-y-1 text-xs text-ink-muted">
             {detail.hints.map((h) => <li key={h.column}>{h.hint}</li>)}
           </ul>
@@ -180,7 +180,7 @@ export function SchemaMismatchCard({ detail, onOpenSample }) {
 
       {detail.missing_recommended.length > 0 && (
         <div>
-          <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Also useful</div>
+          <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-ink-muted">Also useful</div>
           <ul className="space-y-1 text-xs text-ink-muted">
             {detail.missing_recommended.map((m) => (
               <li key={m.column}><code className="font-mono text-ink">{m.column}</code>: {m.help}</li>

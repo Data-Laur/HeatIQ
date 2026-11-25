@@ -47,7 +47,7 @@ export function ShapWaterfall({ point, baseValue }) {
           // Narrow ranges need more decimals, or ticks read "0.86, 0.86, 0.88".
           tickFormatter={(v) => fmt.n(v, hi - lo < 0.1 ? 3 : 2)}
           allowDataOverflow {...axisProps} />
-        <YAxis type="category" dataKey="name" width={110} {...axisProps} />
+        <YAxis type="category" dataKey="name" width={140} {...axisProps} />
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
@@ -75,7 +75,7 @@ export function ShapImportance({ importance }) {
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }} barCategoryGap={6}>
         <XAxis type="number" tickFormatter={(v) => fmt.n(v, 2)} {...axisProps} />
-        <YAxis type="category" dataKey="name" width={110} {...axisProps} />
+        <YAxis type="category" dataKey="name" width={140} {...axisProps} />
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
             <TooltipShell title={payload[0].payload.name}

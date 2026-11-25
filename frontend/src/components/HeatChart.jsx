@@ -16,7 +16,7 @@ export default function HeatChart({ data, tz = 'UTC' }) {
           </linearGradient>
         </defs>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={36} minTickGap={56} />
+        <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={48} minTickGap={56} />
         <YAxis width={44} tickFormatter={(v) => fmt.n(v, 1)} {...axisProps} />
         <Tooltip
           cursor={{ stroke: 'var(--chart-cursor)' }}

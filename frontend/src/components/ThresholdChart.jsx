@@ -47,7 +47,7 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
           </defs>
           <CartesianGrid {...gridProps} />
           {/* axisProps first: its default `tick` would otherwise override ours */}
-          <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={36} minTickGap={56} />
+          <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={48} minTickGap={56} />
           <YAxis domain={domain} tickFormatter={(v) => `${v}°`} width={44} {...axisProps} />
           <Tooltip
             cursor={{ stroke: 'var(--chart-cursor)' }}
@@ -82,7 +82,7 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
             stroke={COLORS.ink}
             strokeDasharray="6 4"
             strokeOpacity={0.7}
-            label={{ value: `${threshold} °C direct-reuse threshold`, position: 'insideTopLeft', fill: COLORS.ink, fontSize: 11 }}
+            label={{ value: `${threshold} °C direct-reuse threshold`, position: 'insideTopLeft', fill: COLORS.ink, fontSize: 14 }}
           />
         </AreaChart>
       </ResponsiveContainer>

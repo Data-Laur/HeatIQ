@@ -58,7 +58,7 @@ export default function RetrofitPage() {
       <DatasetWarnings />
 
       <Card title="Heat customer" subtitle="Where the heat goes sets the temperature, and so the equipment">
-        <div className="grid gap-5 md:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_1fr_1fr]">
           <div>
             <label htmlFor="network" className="text-xs text-ink-muted">Network type</label>
             <select id="network" value={assumptions.network} onChange={(e) => set('network', e.target.value)}
@@ -126,7 +126,7 @@ export default function RetrofitPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
                     {f.title}
-                    <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide text-ink-muted">
+                    <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-normal uppercase tracking-wide text-ink-muted">
                       {f.role === 'all' ? 'Everyone' : ROLE_LABEL[f.role]}
                     </span>
                   </div>

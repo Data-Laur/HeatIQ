@@ -193,7 +193,7 @@ export default function UploadPage() {
                       {d.simulated && <SimulatedBadge />}
                       {!d.simulated && d.role === 'demo' && <RealDataBadge />}
                       {d.role === 'mismatch' && (
-                        <span className="rounded-full border border-bad/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink">
+                        <span className="rounded-full border border-bad/40 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-ink">
                           Schema mismatch demo
                         </span>
                       )}

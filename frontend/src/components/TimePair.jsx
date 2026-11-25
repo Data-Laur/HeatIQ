@@ -16,7 +16,7 @@ import { fmt } from '../lib/format'
 export default function TimePair({ iso, end, tz = 'UTC', range = false, compact = false }) {
   const facility = range ? fmt.range(iso, end, tz) : fmt.datetime(iso, tz, { zoneName: true })
   const utc = range ? fmt.range(iso, end, 'UTC') : fmt.datetime(iso, 'UTC')
-  const label = compact ? 'text-[10px]' : 'text-[11px]'
+  const label = compact ? 'text-xs' : 'text-xs'
   const value = compact ? 'text-xs' : 'text-sm'
   return (
     <div className={`grid grid-cols-2 ${compact ? 'gap-3' : 'gap-6'}`}>
@@ -39,10 +39,10 @@ export default function TimePair({ iso, end, tz = 'UTC', range = false, compact 
 export function DualTimeTick({ x, y, payload, tz = 'UTC', withHour = false }) {
   return (
     <g transform={`translate(${x},${y})`}>
-      <text dy={12} textAnchor="middle" fill="var(--color-ink-muted)" fontSize={11}>
+      <text dy={14} textAnchor="middle" fill="var(--color-ink-muted)" fontSize={14}>
         {fmt.tick(payload.value, tz, withHour)}
       </text>
-      <text dy={25} textAnchor="middle" fill="var(--color-ink-faint)" fontSize={10}>
+      <text dy={31} textAnchor="middle" fill="var(--color-ink-faint)" fontSize={14}>
         {fmt.tick(payload.value, 'UTC', withHour)} UTC
       </text>
     </g>

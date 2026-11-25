@@ -70,9 +70,11 @@ export default function Layout() {
             ))}
           </div>
           <label className="flex items-center gap-2 text-xs text-ink-muted">
-            Dataset
+            {/* Visible only on very wide screens: at laptop widths it pushed the bar
+                onto two rows, and the dropdown's contents make its purpose obvious. */}
+            <span className="sr-only 2xl:not-sr-only">Dataset</span>
             <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)}
-              className="select rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+              className="select max-w-[17rem] rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
               {available.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}{d.simulated ? ' (simulated)' : ''}
