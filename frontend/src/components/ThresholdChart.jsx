@@ -3,7 +3,8 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import { RotateCcw } from 'lucide-react'
 import { TooltipShell } from './ui'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
-import { fmt } from '../lib/format'
+import { fmt, toTempUnit } from '../lib/format'
+import { useUnits } from '../context/UnitsContext'
 import TimePair, { AxisTimeNote, DualTimeTick } from './TimePair'
 
 /**
@@ -14,25 +15,42 @@ import TimePair, { AxisTimeNote, DualTimeTick } from './TimePair'
  * position as a fraction of the y-axis domain, so the switch happens exactly
  * at the dashed line, not "roughly near it".
  *
- * Only ONE y-axis (°C). Waste heat (MW) gets its own chart below. Dual-axis
- * charts invite false correlations, because the two scales are arbitrary.
+ * Units: the data arrives in °C. When the user picks °F we convert the
+ * plotted values AND the threshold together, so the line, the colour split
+ * and the axis all stay consistent. (Converting only the labels would put
+ * the threshold line in the wrong place.)
+ *
+ * Only ONE y-axis (temperature). Waste heat gets its own chart below.
+ * Dual-axis charts invite false correlations, because the two scales are
+ * arbitrary.
  */
 export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
   // Bumping `runKey` remounts the chart, which replays the draw-in animation.
   const [runKey, setRunKey] = useState(0)
+  const { tempUnit } = useUnits()
+
+  // Plotted values in the display unit; the raw °C stays on each row for
+  // the tooltip (fmt.c converts it itself).
+  const shown = useMemo(
+    () => data.map((d) => ({ ...d, temp: toTempUnit(d.supply_temp_c) })),
+    // tempUnit is read inside toTempUnit, so it must re-run when it changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, tempUnit],
+  )
+  const thr = toTempUnit(threshold)
 
   const { domain, offset } = useMemo(() => {
-    const temps = data.map((d) => d.supply_temp_c).filter((v) => v != null)
-    const lo = Math.floor(Math.min(...temps, threshold) - 1)
-    const hi = Math.ceil(Math.max(...temps, threshold) + 1)
+    const temps = shown.map((d) => d.temp).filter((v) => v != null)
+    const lo = Math.floor(Math.min(...temps, thr) - 1)
+    const hi = Math.ceil(Math.max(...temps, thr) + 1)
     // SVG gradients run top (0) -> bottom (1); the top of the chart is `hi`.
-    return { domain: [lo, hi], offset: (hi - threshold) / (hi - lo) }
-  }, [data, threshold])
+    return { domain: [lo, hi], offset: (hi - thr) / (hi - lo) }
+  }, [shown, thr])
 
   return (
     <div>
       <ResponsiveContainer width="100%" height={300} key={runKey}>
-        <AreaChart data={data} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
+        <AreaChart data={shown} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
           <defs>
             <linearGradient id="tempStroke" x1="0" y1="0" x2="0" y2="1">
               <stop offset={offset} stopColor={COLORS.heat} />
@@ -48,25 +66,28 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
           <CartesianGrid {...gridProps} />
           {/* axisProps first: its default `tick` would otherwise override ours */}
           <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} />} height={48} minTickGap={56} />
-          <YAxis domain={domain} tickFormatter={(v) => `${v}°`} width={44} {...axisProps} />
+          <YAxis domain={domain} tickFormatter={(v) => `${v}°`} width={48} {...axisProps} />
           <Tooltip
             cursor={{ stroke: 'var(--chart-cursor)' }}
-            content={({ active, payload }) =>
-              active && payload?.length ? (
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null
+              const c = payload[0].payload.supply_temp_c
+              const diff = c - threshold
+              return (
                 <TooltipShell
                   title={<TimePair iso={payload[0].payload.t} tz={tz} compact />}
                   rows={[
-                    ['Heat-source temp', fmt.c(payload[0].payload.supply_temp_c),
-                      payload[0].payload.supply_temp_c >= threshold ? COLORS.heat : COLORS.cool],
-                    ['vs threshold', `${payload[0].payload.supply_temp_c >= threshold ? '+' : ''}${fmt.n(payload[0].payload.supply_temp_c - threshold, 1)} °C`],
+                    ['Heat-source temp', fmt.c(c), c >= threshold ? COLORS.heat : COLORS.cool],
+                    // A difference: fmt.dc scales for °F without the +32 offset.
+                    ['vs threshold', `${diff >= 0 ? '+' : '−'}${fmt.dc(Math.abs(diff))}`],
                   ]}
                 />
-              ) : null
-            }
+              )
+            }}
           />
           <Area
             type="monotone"
-            dataKey="supply_temp_c"
+            dataKey="temp"
             stroke="url(#tempStroke)"
             strokeWidth={2}
             fill="url(#tempFill)"
@@ -78,16 +99,16 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
             animationEasing="ease-out"
           />
           <ReferenceLine
-            y={threshold}
+            y={thr}
             stroke={COLORS.ink}
             strokeDasharray="6 4"
             strokeOpacity={0.7}
-            label={{ value: `${threshold} °C direct-reuse threshold`, position: 'insideTopLeft', fill: COLORS.ink, fontSize: 14 }}
+            label={{ value: `${fmt.c(threshold, 0)} direct-reuse threshold`, position: 'insideTopLeft', fill: COLORS.ink, fontSize: 14 }}
           />
         </AreaChart>
       </ResponsiveContainer>
       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-heat" />At or above {threshold} °C: direct reuse</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-heat" />At or above {fmt.c(threshold, 0)}: direct reuse</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-cool" />Below: needs heat-pump lift</span>
         <AxisTimeNote tz={tz} />
         <button

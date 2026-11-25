@@ -2,6 +2,22 @@
 // Intl.NumberFormat handles thousands separators and compact notation
 // ("1.2M") correctly for every locale -- never hand-roll this.
 
+// --- Units -----------------------------------------------------------------
+// Temperatures are stored in °C everywhere; only display converts. The unit
+// is module state (set by UnitsContext) so every fmt.c call agrees.
+let tempUnit = 'C'
+export const setTempUnit = (u) => {
+  tempUnit = u === 'F' ? 'F' : 'C'
+}
+export const getTempUnit = () => tempUnit
+/** °C value -> the display unit's number (for chart axes and data). */
+export const toTempUnit = (c) => (c == null ? c : tempUnit === 'F' ? (c * 9) / 5 + 32 : c)
+
+// Energy units: heat and electricity are different products with different
+// prices and carbon, so they're labelled apart, as engineers do:
+//   MWhₜ = megawatt-hours of heat (thermal)   MWhₑ = of electricity
+export const UNIT = { mwT: 'MWₜ', mwhT: 'MWhₜ', mwE: 'MWₑ', mwhE: 'MWhₑ' }
+
 const compactUSD = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,
 })
@@ -9,12 +25,19 @@ const num = (d) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d })
 
 export const fmt = {
   usd: (v) => (v == null ? '--' : compactUSD.format(v)),
-  mw: (v, d = 2) => (v == null ? '--' : `${num(d).format(v)} MW`),
-  mwh: (v) => (v == null ? '--' : `${num(0).format(v)} MWh`),
-  c: (v) => (v == null ? '--' : `${num(1).format(v)} °C`),
+  mw: (v, d = 2) => (v == null ? '--' : `${num(d).format(v)} ${UNIT.mwT}`), // heat
+  mwE: (v, d = 2) => (v == null ? '--' : `${num(d).format(v)} ${UNIT.mwE}`),
+  mwh: (v) => (v == null ? '--' : `${num(0).format(v)} ${UNIT.mwhT}`), // heat
+  mwhE: (v) => (v == null ? '--' : `${num(0).format(v)} ${UNIT.mwhE}`),
+  usdPerMwhT: (v) => (v == null ? '--' : `$${num(2).format(v)}/${UNIT.mwhT}`),
+  c: (v, d = 1) => (v == null ? '--' : `${num(d).format(toTempUnit(v))} °${tempUnit}`),
+  // A temperature DIFFERENCE (e.g. "+5 °C" hotter): scales by 9/5 for °F but
+  // has no +32 offset. Mixing these up is a classic unit bug.
+  dc: (v, d = 1) => (v == null ? '--' : `${num(d).format(tempUnit === 'F' ? (v * 9) / 5 : v)} °${tempUnit}`),
   pct: (v, d = 0) => (v == null ? '--' : `${num(d).format(v)}%`),
   years: (v) => (v == null ? 'never' : `${num(1).format(v)} yr`),
-  t: (v) => (v == null ? '--' : `${num(0).format(v)} tCO₂`),
+  // 'metric tons' spelled out: in the US a bare 't' or 'tonne' gets misread.
+  t: (v) => (v == null ? '--' : `${num(0).format(v)} metric tons CO₂`),
   n: (v, d = 2) => (v == null ? '--' : num(d).format(v)),
   // --- Date/time, always with an explicit timezone --------------------------
   // The API sends timestamps in UTC. Every date shown in the app is shown

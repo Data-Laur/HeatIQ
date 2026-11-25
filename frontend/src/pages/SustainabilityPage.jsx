@@ -5,12 +5,14 @@ import { useAsync } from '../hooks/useAsync'
 import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
 import { useViewMode } from '../context/ViewModeContext'
+import { useUnits } from '../context/UnitsContext'
 import { Card, ErrorNote, Kpi, Loading, LocationTag, TooltipShell } from '../components/ui'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 import { fmt } from '../lib/format'
 
-const t = (v) => (v == null ? '--' : `${fmt.n(v, 0)} t`)
+// 'metric tons' in full: in the US a bare 't' is easily misread as short tons.
+const t = (v) => (v == null ? '--' : `${fmt.n(v, 0)} metric tons`)
 
 /** Bar value label that sits past the bar's end, on the side the bar grows
  *  (left for negative values), so it never collides with the axis labels. */
@@ -48,13 +50,14 @@ function niceAxis(values) {
 const SLIDERS = [
   { key: 'capture_fraction', label: 'Heat captured', step: 0.01, show: (v) => fmt.pct(v * 100) },
   { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
-  { key: 'displaced_heat_t_per_mwh', label: 'CO₂ of heat displaced', step: 0.01, show: (v) => `${fmt.n(v)} t/MWh` },
-  { key: 'home_heat_mwh_per_year', label: 'Heat per home', step: 0.5, show: (v) => `${fmt.n(v, 1)} MWh/yr` },
+  { key: 'displaced_heat_t_per_mwh', label: 'CO₂ of heat displaced', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₜ` },
+  { key: 'home_heat_mwh_per_year', label: 'Heat per home', step: 0.5, show: (v) => `${fmt.n(v, 1)} MWhₜ/yr` },
 ]
 
 export default function SustainabilityPage() {
   const { datasetId, summary } = useDataset()
   const { showBusiness, showData } = useViewMode()
+  useUnits() // re-render when °C/°F changes
   const defaults = useAsync(() => api.sustainabilityDefaults(), [])
   // Only what the user changed is sent; the server fills in the rest,
   // including a grid default picked from the facility's location.
@@ -94,14 +97,14 @@ export default function SustainabilityPage() {
           hint={c.pct_of_footprint_offset != null ? `offsets ${fmt.pct(c.pct_of_footprint_offset)} of the footprint` : null} />
         <Kpi label="Energy reused" value={fmt.pct(e.erf * 100)}
           hint={showData ? `ERF ${fmt.n(e.erf, 3)}` : 'of all facility energy'} tone="heat" />
-        <Kpi label="Homes heated" value={fmt.n(c.homes_heated, 0)} hint={`at ${fmt.n(value('home_heat_mwh_per_year'), 1)} MWh each`} />
+        <Kpi label="Homes heated" value={fmt.n(c.homes_heated, 0)} hint={`at ${fmt.n(value('home_heat_mwh_per_year'), 1)} MWhₜ each`} />
         {showData
           ? <Kpi label="ERE vs PUE" value={`${fmt.n(e.ere, 2)} vs ${fmt.n(e.pue, 2)}`} hint="lower ERE = more energy reused" tone="model" />
           : <Kpi label="Facility footprint" value={`${t(c.facility_t)}/yr`} hint={`on a ${fmt.n(r.grid.g_per_kwh, 0)} g/kWh grid`} />}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card title="Carbon footprint, with and without heat recovery" subtitle="Tonnes of CO₂ per year">
+        <Card title="Carbon footprint, with and without heat recovery" subtitle="Metric tons of CO₂ per year">
           <CarbonBars carbon={c} />
           {showBusiness && (
             <p className="mt-3 text-sm text-ink-muted">
@@ -133,11 +136,11 @@ export default function SustainabilityPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Design lever: run the coolant hotter"
-          subtitle={`Share of hours at or above ${r.threshold_c} °C, where heat can be used without a heat pump`}>
+          subtitle={`Share of hours at or above ${fmt.c(r.threshold_c, 0)}, where heat can be used without a heat pump`}>
           <TemperatureLever lever={r.temperature_lever} />
         </Card>
         <Card title="Siting lever: the same facility on different grids"
-          subtitle="Net footprint after heat recovery, t CO₂ per year. Below zero: recovery avoids more than the facility emits.">
+          subtitle="Net footprint after heat recovery, metric tons of CO₂ per year. Below zero: recovery avoids more than the facility emits.">
           <GridComparison rows={r.grid_comparison} current={r.grid.g_per_kwh} />
         </Card>
       </div>
@@ -234,11 +237,11 @@ function TemperatureLever({ lever }) {
       <ResponsiveContainer width="100%" height={170}>
         <LineChart data={lever} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <CartesianGrid {...gridProps} />
-          <XAxis dataKey="offset_c" tickFormatter={(v) => `+${v}°`} {...axisProps} />
+          <XAxis dataKey="offset_c" tickFormatter={(v) => `+${fmt.dc(v, 0)}`} {...axisProps} />
           <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} width={44} {...axisProps} />
           <Tooltip cursor={{ stroke: 'var(--chart-cursor)' }}
             content={({ active, payload }) => active && payload?.length ? (
-              <TooltipShell title={`Coolant +${payload[0].payload.offset_c} °C (avg ${fmt.c(payload[0].payload.mean_supply_c)})`}
+              <TooltipShell title={`Coolant +${fmt.dc(payload[0].payload.offset_c, 0)} (avg ${fmt.c(payload[0].payload.mean_supply_c)})`}
                 rows={[['Hours direct reuse', fmt.pct(payload[0].value, 1), COLORS.heat]]} />
             ) : null} />
           <Line dataKey="pct_hours_direct" stroke={COLORS.heat} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
@@ -256,9 +259,9 @@ function TemperatureLever({ lever }) {
         <tbody>
           {steps.map((p) => (
             <tr key={p.offset_c} className="border-t border-ink/5 tabular-nums">
-              <td className="py-1.5">{p.offset_c === 0 ? 'Today' : `+${p.offset_c} °C`} <span className="text-ink-muted">({fmt.c(p.mean_supply_c)})</span></td>
+              <td className="py-1.5">{p.offset_c === 0 ? 'Today' : `+${fmt.dc(p.offset_c, 0)}`} <span className="text-ink-muted">({fmt.c(p.mean_supply_c)})</span></td>
               <td className="py-1.5 text-right">{fmt.pct(p.pct_hours_direct)}</td>
-              <td className="py-1.5 text-right">{fmt.mwh(base.recovery_electricity_mwh - p.recovery_electricity_mwh)}/yr</td>
+              <td className="py-1.5 text-right">{fmt.mwhE(base.recovery_electricity_mwh - p.recovery_electricity_mwh)}/yr</td>
               <td className="py-1.5 text-right">{t(p.net_avoided_t)}/yr</td>
             </tr>
           ))}
@@ -290,8 +293,8 @@ function GridComparison({ rows, current }) {
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
             <TooltipShell title={`${payload[0].payload.label} (${payload[0].payload.g_per_kwh} g CO₂/kWh)`}
-              rows={[['Net footprint', `${fmt.n(payload[0].value, 0)} t/yr`, COLORS.cool],
-                ['Facility alone', `${fmt.n(payload[0].payload.facility_t, 0)} t/yr`]]} />
+              rows={[['Net footprint', `${fmt.n(payload[0].value, 0)} metric tons/yr`, COLORS.cool],
+                ['Facility alone', `${fmt.n(payload[0].payload.facility_t, 0)} metric tons/yr`]]} />
           ) : null} />
         <Bar dataKey="net_footprint_t" radius={4} animationDuration={800}>
           {data.map((r) => <Cell key={r.id} fill={r.current ? COLORS.heat : COLORS.cool} fillOpacity={r.current ? 1 : 0.55} />)}

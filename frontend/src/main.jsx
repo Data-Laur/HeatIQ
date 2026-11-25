@@ -5,6 +5,7 @@ import './index.css'
 import { DatasetProvider } from './context/DatasetContext'
 import { ViewModeProvider } from './context/ViewModeContext'
 import { ThemeProvider } from './context/ThemeContext'
+import { UnitsProvider } from './context/UnitsContext'
 import Layout from './components/Layout'
 import UploadPage from './pages/UploadPage'
 import DashboardPage from './pages/DashboardPage'
@@ -18,6 +19,7 @@ import RetrofitPage from './pages/RetrofitPage'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ThemeProvider>
+    <UnitsProvider>
     <BrowserRouter>
       <DatasetProvider>
         <ViewModeProvider>
@@ -33,6 +35,7 @@ createRoot(document.getElementById('root')).render(
         </ViewModeProvider>
       </DatasetProvider>
     </BrowserRouter>
+    </UnitsProvider>
     </ThemeProvider>
   </StrictMode>,
 )

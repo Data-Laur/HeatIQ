@@ -44,3 +44,19 @@ def test_all_direct_use_needs_no_heat_pump_power(df):
     r = business_case.compute(df, a, threshold_c=-50)
     assert r["pct_hours_direct"] == 100
     assert r["annual_electricity_mwh"] == 0
+
+
+def test_capital_recovery_factor():
+    # Textbook value: 7% over 15 years -> 0.1098
+    assert business_case.capital_recovery_factor(0.07, 15) == pytest.approx(0.1098, abs=1e-4)
+    assert business_case.capital_recovery_factor(0, 10) == pytest.approx(0.1)
+
+
+def test_lcoh_rises_with_electricity_price(df):
+    cheap = business_case.compute(
+        df, business_case.Assumptions(electricity_price_usd_per_mwh=40), 30
+    )
+    dear = business_case.compute(
+        df, business_case.Assumptions(electricity_price_usd_per_mwh=160), 30
+    )
+    assert dear["lcoh_usd_per_mwh_t"] > cheap["lcoh_usd_per_mwh_t"] > 0

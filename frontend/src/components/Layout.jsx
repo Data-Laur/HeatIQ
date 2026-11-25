@@ -4,6 +4,7 @@ import { Flame, Moon, Sun } from 'lucide-react'
 import { useDataset } from '../context/DatasetContext'
 import { VIEW_MODES, useViewMode } from '../context/ViewModeContext'
 import { useTheme } from '../context/ThemeContext'
+import { useUnits } from '../context/UnitsContext'
 
 const links = [
   { to: '/', label: 'Upload' },
@@ -20,6 +21,7 @@ export default function Layout() {
   const available = datasets.filter((d) => d.available && d.role !== 'mismatch')
   const { mode, setMode } = useViewMode()
   const { theme, toggle } = useTheme()
+  const { tempUnit, toggleTemp } = useUnits()
 
   // Once the page scrolls, content slides under the sticky bar. A see-through
   // glass bar then shows text behind text, so we make it nearly opaque.
@@ -36,7 +38,7 @@ export default function Layout() {
       {/* Sticky top bar. Offset by the safe-area inset so it clears phone notches. */}
       {/* Sticky on tablets and up only: on a phone the wrapped bar would cover a third of the screen. */}
       <header className="relative z-20 sm:sticky -mx-4 mb-6 px-4 pt-4 sm:-mx-6 sm:px-6" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
-        <nav className={`glass flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 transition-[background-color,box-shadow] duration-300 ${scrolled ? '!bg-[var(--nav-solid)] shadow-2xl' : ''}`}>
+        <nav className={`glass flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2.5 transition-[background-color,box-shadow] duration-300 ${scrolled ? '!bg-[var(--nav-solid)] shadow-2xl' : ''}`}>
           <div className="mr-2 flex items-center gap-2 font-semibold">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-heat to-cool">
               <Flame className="h-4 w-4 text-white" />
@@ -48,12 +50,18 @@ export default function Layout() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                  `rounded-lg px-2.5 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
                 {l.label}
               </NavLink>
             ))}
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+          {/* °C / °F toggle. Shows the unit in use; click to switch. */}
+          <button onClick={toggleTemp} aria-label={`Temperatures in °${tempUnit}. Switch to °${tempUnit === 'C' ? 'F' : 'C'}`}
+            title={`Switch to °${tempUnit === 'C' ? 'F' : 'C'}`}
+            className="rounded-lg border border-ink/10 bg-surface/60 px-2 py-1 text-xs font-medium tabular-nums text-ink-muted transition-colors hover:text-ink">
+            °{tempUnit}
+          </button>
           {/* Light / dark toggle. The icon shows the theme you'll switch TO. */}
           <button onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
