@@ -13,16 +13,16 @@ import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 // model), so frontend and backend validation can never disagree.
 const SLIDERS = [
   { key: 'capture_fraction', label: 'Heat capture', step: 0.01, show: (v) => fmt.pct(v * 100) },
-  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWh` },
-  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWh` },
+  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWhₜ` },
+  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWhₑ` },
   { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
   { key: 'capex_usd_per_kw', label: 'Capex per kW', step: 10, show: (v) => `$${v}/kW` },
   { key: 'discount_rate', label: 'Discount rate', step: 0.005, show: (v) => fmt.pct(v * 100, 1) },
   { key: 'lifetime_years', label: 'Project life', step: 1, show: (v) => `${v} yr` },
   { key: 'opex_pct_of_capex', label: 'O&M (% capex/yr)', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
   { key: 'aux_power_fraction', label: 'Pumping energy', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
-  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} t/MWh`, advanced: true },
-  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.01, show: (v) => `${fmt.n(v)} t/MWh`, advanced: true },
+  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₜ`, advanced: true },
+  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₑ`, advanced: true },
 ]
 
 function Slider({ spec, bounds, value, onChange }) {
@@ -95,12 +95,16 @@ export default function BusinessCasePanel({ datasetId, onResult }) {
         <ErrorNote error={result.error} />
         {r && (
           <>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-5">
               <Kpi label="NPV" value={fmt.usd(r.npv_usd)} tone={r.npv_usd >= 0 ? 'good' : 'bad'}
                 hint={`${r.assumptions.lifetime_years} yr @ ${fmt.pct(r.assumptions.discount_rate * 100, 1)}`} />
               <Kpi label="Payback" value={fmt.years(r.simple_payback_years)} hint={`Capex ${fmt.usd(r.capex_usd)}`} />
               <Kpi label="Net / year" value={fmt.usd(r.annual_net_usd)} hint={`Revenue ${fmt.usd(r.annual_revenue_usd)}`} />
               <Kpi label="CO₂ avoided" value={fmt.t(r.annual_co2_avoided_t)} hint="per year" tone="cool" />
+              {/* Levelized cost of heat: what each MWh of heat costs to make,
+                  capital included. The number a heat buyer compares with gas. */}
+              <Kpi label="Cost of heat" value={fmt.usdPerMwhT(r.lcoh_usd_per_mwh_t)}
+                hint={`vs $${r.assumptions.heat_price_usd_per_mwh} sale price`} tone="heat" />
             </div>
             <div className="mt-4 text-xs text-ink-muted">
               Cumulative cash flow{breakEven != null ? `, break-even in year ${breakEven}` : ', no break-even within project life'}
@@ -123,7 +127,7 @@ export default function BusinessCasePanel({ datasetId, onResult }) {
             </ResponsiveContainer>
             <p className="mt-2 text-xs text-ink-muted">
               {fmt.mwh(r.annual_heat_delivered_mwh)}/yr delivered · {fmt.pct(r.pct_hours_direct)} of hours direct-use ·
-              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MW (P95).
+              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MWₜ (P95).
               {r.annualization_factor > 1.2 && ` Annualized from ${fmt.n(8760 / r.annualization_factor, 0)} h of data; seasonal bias possible.`}
             </p>
           </>

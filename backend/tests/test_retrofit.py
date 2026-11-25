@@ -56,3 +56,37 @@ def test_endpoint(client):
         "/api/retrofit", json={"dataset_id": "synthetic-small", "assumptions": {"network": "nope"}}
     )
     assert bad.status_code == 422
+
+
+def test_distribution_cost_grows_with_distance_and_urban_setting(df):
+    def d(**kw):
+        return run(df, **kw)["distribution"]
+
+    near, far = d(distance_km=0.5), d(distance_km=5)
+    assert far["pipe_capex_usd"] == pytest.approx(near["pipe_capex_usd"] * 10, rel=1e-3)
+    assert far["heat_loss_mwh_t_per_year"] > near["heat_loss_mwh_t_per_year"]
+    assert far["cost_at_building_usd_per_mwh_t"] > near["cost_at_building_usd_per_mwh_t"]
+    assert d(setting="urban")["pipe_capex_usd"] > d(setting="rural")["pipe_capex_usd"]
+
+
+def test_cost_at_building_includes_plant_and_pipe(df):
+    x = run(df)["distribution"]
+    assert (
+        x["cost_at_building_usd_per_mwh_t"]
+        >= x["plant_cost_usd_per_mwh_t"] + x["distribution_cost_usd_per_mwh_t"] - 0.01
+    )  # losses can only add to it
+
+
+def test_hotter_network_costs_more_at_the_plant(df):
+    def plant(network):
+        return run(df, network=network)["distribution"]["plant_cost_usd_per_mwh_t"]
+
+    assert plant("dh3") > plant("dh4") > plant("building")
+
+
+def test_fahrenheit_text_converts_levels_and_differences(df):
+    eq = run(df, temp_unit="F", network="dh4")["equipment"]
+    conn = next(e for e in eq if e["item"] == "Network connection")
+    assert "131 °F supply" in conn["detail"]  # 55 C
+    assert "45 °F difference" in conn["detail"]  # 25 K difference, not 77 F
+    assert "°C" not in " ".join(e["detail"] for e in eq)

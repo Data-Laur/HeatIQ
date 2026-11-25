@@ -48,6 +48,14 @@ class Assumptions(BaseModel):
     grid_tco2_per_mwh: float = Field(0.37, ge=0, le=1.5)
 
 
+def capital_recovery_factor(rate: float, years: int) -> float:
+    """Share of an investment to pay back each year at `rate` over `years`."""
+    if rate == 0:
+        return 1 / years
+    g = (1 + rate) ** years
+    return rate * g / (g - 1)
+
+
 def energy_flows(
     df: pd.DataFrame,
     capture_fraction: float,
@@ -112,6 +120,14 @@ def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
     om_cost = capex * a.opex_pct_of_capex
     net = revenue - energy_cost - om_cost
 
+    # Levelized cost of heat (LCOH), $ per MWh of heat delivered: what each
+    # MWh_t costs to produce over the project's life. Capex is spread into
+    # equal yearly payments with the capital recovery factor (the same maths
+    # as a mortgage payment), then running costs are added. Comparable with a
+    # gas boiler's cost of heat, which is how heat buyers will judge it.
+    crf = capital_recovery_factor(a.discount_rate, a.lifetime_years)
+    lcoh = (capex * crf + om_cost + energy_cost) / delivered if delivered else None
+
     years = np.arange(0, a.lifetime_years + 1)
     flows = np.where(years == 0, -capex, net)
     disc = (1 + a.discount_rate) ** years
@@ -135,6 +151,7 @@ def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
         "annual_net_usd": round(net, 0),
         "simple_payback_years": round(payback, 2) if payback is not None else None,
         "npv_usd": round(npv, 0),
+        "lcoh_usd_per_mwh_t": round(lcoh, 2) if lcoh is not None else None,
         "annual_co2_avoided_t": round(co2, 1),
         "cashflow": [
             {"year": int(y), "net": round(float(f), 0), "cumulative": round(float(c), 0)}

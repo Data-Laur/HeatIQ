@@ -14,6 +14,7 @@ import DatasetWarnings from '../components/DatasetWarnings'
 import { fmt } from '../lib/format'
 import TimePair from '../components/TimePair'
 import { useViewMode } from '../context/ViewModeContext'
+import { useUnits } from '../context/UnitsContext'
 import { LocationTag } from '../components/ui'
 
 export default function DashboardPage() {
@@ -24,6 +25,7 @@ export default function DashboardPage() {
   // calls onResult doesn't re-run on every parent render.
   const onBizResult = useCallback((r) => setBizCase(r), [])
   const { showData } = useViewMode()
+  useUnits() // re-render when °C/°F changes
   // Headline sustainability numbers, woven into the dashboard. Default
   // assumptions: the Sustainability page is where they get tuned.
   const sus = useAsync((signal) => api.sustainability(datasetId, {}, signal), [datasetId])
@@ -53,8 +55,10 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Mean waste heat" value={fmt.mw(k.mean_waste_heat_mw)} hint={`peak ${fmt.mw(k.peak_waste_heat_mw)}`} tone="heat" />
-        <Kpi label="Mean supply temp" value={fmt.c(k.mean_supply_temp_c)} hint={`threshold ${d.threshold_c} °C`} />
-        <Kpi label={`Hours ≥ ${d.threshold_c} °C`} value={fmt.pct(k.pct_hours_above_threshold, 1)} hint="direct-reuse ready" tone="heat" />
+        {/* "Heat-source" rather than "supply": at liquid-cooled sites like Frontier
+            this is the HOT return coolant, and "supply" there means the cold side. */}
+        <Kpi label="Mean heat-source temp" value={fmt.c(k.mean_supply_temp_c)} hint={`hot coolant · threshold ${fmt.c(d.threshold_c, 0)}`} />
+        <Kpi label={`Hours ≥ ${fmt.c(d.threshold_c, 0)}`} value={fmt.pct(k.pct_hours_above_threshold, 1)} hint="direct-reuse ready" tone="heat" />
         <Kpi label="Indicative PUE" value={fmt.n(k.indicative_pue, 3)} hint={`capture ratio ${fmt.n(k.capture_ratio)}`} />
       </div>
 
@@ -63,18 +67,18 @@ export default function DashboardPage() {
           className="glass flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-ink/[0.07]">
           <span className="flex items-center gap-2 font-medium text-ink"><Leaf className="h-4 w-4 text-cool" aria-hidden />Sustainability</span>
           <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.pct(sus.data.energy.erf * 100)}</span> of facility energy reused</span>
-          <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.n(sus.data.carbon.net_avoided_t, 0)} t</span> CO₂ avoided per year</span>
+          <span className="text-ink-muted"><span className="tabular-nums text-ink">{fmt.n(sus.data.carbon.net_avoided_t, 0)} metric tons</span> CO₂ avoided per year</span>
           <span className="text-ink-muted">≈ <span className="tabular-nums text-ink">{fmt.n(sus.data.carbon.homes_heated, 0)}</span> homes heated</span>
           <span className="ml-auto text-xs text-ink-muted">Details →</span>
         </Link>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card title="Supply temperature vs direct-reuse threshold"
+        <Card title="Heat-source temperature vs direct-reuse threshold"
           subtitle="Above the line, heat can go straight to a heat network. Below it needs a heat pump.">
           {hasTemp ? <ThresholdChart data={d.timeseries} threshold={d.threshold_c} tz={tz} />
-            : <p className="py-16 text-center text-sm text-ink-muted">This dataset has no supply-temperature column.</p>}
-          <div className="mt-5 text-xs font-medium text-ink-muted">Recoverable waste heat (MW)</div>
+            : <p className="py-16 text-center text-sm text-ink-muted">This dataset has no heat-source temperature column.</p>}
+          <div className="mt-5 text-xs font-medium text-ink-muted">Recoverable waste heat (MWₜ)</div>
           <HeatChart data={d.timeseries} tz={tz} />
         </Card>
 

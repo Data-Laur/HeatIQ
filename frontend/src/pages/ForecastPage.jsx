@@ -170,7 +170,7 @@ export default function ForecastPage() {
                 <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-cool" />Lowers waste heat</span>
               </div>
             </Card>
-            <Card title="Feature importance (SHAP)" subtitle="Mean |SHAP| across the horizon, in MW">
+            <Card title="Feature importance (SHAP)" subtitle="Mean |SHAP| across the horizon, in MWₜ">
               <ShapImportance importance={f.importance} />
             </Card>
           </div>}

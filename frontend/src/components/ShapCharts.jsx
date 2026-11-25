@@ -47,14 +47,14 @@ export function ShapWaterfall({ point, baseValue }) {
           // Narrow ranges need more decimals, or ticks read "0.86, 0.86, 0.88".
           tickFormatter={(v) => fmt.n(v, hi - lo < 0.1 ? 3 : 2)}
           allowDataOverflow {...axisProps} />
-        <YAxis type="category" dataKey="name" width={110} {...axisProps} />
+        <YAxis type="category" dataKey="name" width={140} {...axisProps} />
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const r = payload[0].payload
             const rows2 = r.kind === 'total'
               ? [['Value', fmt.mw(r.raw, 3), fill.total]]
-              : [['Contribution', `${r.raw >= 0 ? '+' : '−'}${fmt.n(Math.abs(r.raw), 3)} MW`, fill[r.kind]],
+              : [['Contribution', `${r.raw >= 0 ? '+' : '−'}${fmt.n(Math.abs(r.raw), 3)} MWₜ`, fill[r.kind]],
                  ['Input value', fmt.n(r.input, 2)]]
             return <TooltipShell title={r.name} rows={rows2} />
           }} />
@@ -75,11 +75,11 @@ export function ShapImportance({ importance }) {
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 0 }} barCategoryGap={6}>
         <XAxis type="number" tickFormatter={(v) => fmt.n(v, 2)} {...axisProps} />
-        <YAxis type="category" dataKey="name" width={110} {...axisProps} />
+        <YAxis type="category" dataKey="name" width={140} {...axisProps} />
         <Tooltip cursor={{ fill: 'var(--chart-cursor-fill)' }}
           content={({ active, payload }) => active && payload?.length ? (
             <TooltipShell title={payload[0].payload.name}
-              rows={[['Mean |SHAP|', `${fmt.n(payload[0].value, 3)} MW`, COLORS.model]]} />
+              rows={[['Mean |SHAP|', `${fmt.n(payload[0].value, 3)} MWₜ`, COLORS.model]]} />
           ) : null} />
         <Bar dataKey="v" fill={COLORS.model} radius={[0, 4, 4, 0]} animationDuration={800} />
       </BarChart>

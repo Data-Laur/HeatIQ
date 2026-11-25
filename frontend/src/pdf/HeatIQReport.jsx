@@ -37,11 +37,17 @@ const s = StyleSheet.create({
   footer: { position: 'absolute', bottom: 24, left: 36, right: 36, fontSize: 8, color: C.muted, flexDirection: 'row', justifyContent: 'space-between' },
 })
 
+// The PDF's built-in Helvetica only covers Latin-1, so the subscript unit
+// letters used in the app (MWhₜ, MWhₑ, CO₂) would print as garbage. Spell
+// them out here instead: MWh(t), MWh(e), CO2.
+const ascii = (v) =>
+  typeof v === 'string' ? v.replace(/ₜ/g, '(t)').replace(/ₑ/g, '(e)').replace(/₂/g, '2') : v
+
 const Kpi = ({ label, value }) => (
-  <View style={s.kpi}><Text style={s.kpiLabel}>{label}</Text><Text style={s.kpiValue}>{value}</Text></View>
+  <View style={s.kpi}><Text style={s.kpiLabel}>{ascii(label)}</Text><Text style={s.kpiValue}>{ascii(value)}</Text></View>
 )
 const Row = ({ l, r }) => (
-  <View style={s.row}><Text style={s.cellL}>{l}</Text><Text style={s.cellR}>{r}</Text></View>
+  <View style={s.row}><Text style={s.cellL}>{ascii(l)}</Text><Text style={s.cellR}>{ascii(r)}</Text></View>
 )
 
 export default function HeatIQReport({ dataset, scorecard, businessCase }) {
@@ -98,8 +104,8 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
         <Text style={s.h2}>Thermal profile</Text>
         <View style={s.kpis}>
           <Kpi label="Mean waste heat" value={fmt.mw(k.mean_waste_heat_mw)} />
-          <Kpi label="Mean supply temp" value={fmt.c(k.mean_supply_temp_c)} />
-          <Kpi label={`Hours >= ${scorecard.threshold_c} °C`} value={fmt.pct(k.pct_hours_above_threshold, 1)} />
+          <Kpi label="Mean heat-source temp" value={fmt.c(k.mean_supply_temp_c)} />
+          <Kpi label={`Hours >= ${fmt.c(scorecard.threshold_c, 0)}`} value={fmt.pct(k.pct_hours_above_threshold, 1)} />
           <Kpi label="Indicative PUE" value={fmt.n(k.indicative_pue, 3)} />
         </View>
 
@@ -110,13 +116,14 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
               <Kpi label="NPV" value={fmt.usd(businessCase.npv_usd)} />
               <Kpi label="Simple payback" value={fmt.years(businessCase.simple_payback_years)} />
               <Kpi label="Net / year" value={fmt.usd(businessCase.annual_net_usd)} />
-              <Kpi label="CO2 avoided / yr" value={fmt.t(businessCase.annual_co2_avoided_t).replace('₂', '2')} />
+              <Kpi label="CO2 avoided / yr" value={fmt.t(businessCase.annual_co2_avoided_t)} />
             </View>
             <View style={{ flexDirection: 'row', gap: 24, marginTop: 10 }}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.muted, { marginBottom: 4 }]}>Results (annual)</Text>
                 <Row l="Heat delivered" r={fmt.mwh(businessCase.annual_heat_delivered_mwh)} />
-                <Row l="Electricity used" r={fmt.mwh(businessCase.annual_electricity_mwh)} />
+                <Row l="Electricity used" r={fmt.mwhE(businessCase.annual_electricity_mwh)} />
+                <Row l="Cost of heat" r={fmt.usdPerMwhT(businessCase.lcoh_usd_per_mwh_t)} />
                 <Row l="Revenue" r={fmt.usd(businessCase.annual_revenue_usd)} />
                 <Row l="Energy cost" r={fmt.usd(businessCase.annual_energy_cost_usd)} />
                 <Row l="O&M cost" r={fmt.usd(businessCase.annual_om_cost_usd)} />
@@ -125,8 +132,8 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
               <View style={{ flex: 1 }}>
                 <Text style={[s.muted, { marginBottom: 4 }]}>Assumptions</Text>
                 <Row l="Heat capture" r={fmt.pct(a.capture_fraction * 100)} />
-                <Row l="Heat price" r={`$${a.heat_price_usd_per_mwh}/MWh`} />
-                <Row l="Electricity price" r={`$${a.electricity_price_usd_per_mwh}/MWh`} />
+                <Row l="Heat price" r={`$${a.heat_price_usd_per_mwh}/MWh(t)`} />
+                <Row l="Electricity price" r={`$${a.electricity_price_usd_per_mwh}/MWh(e)`} />
                 <Row l="Heat-pump COP" r={fmt.n(a.heat_pump_cop, 1)} />
                 <Row l="Capex" r={`$${a.capex_usd_per_kw}/kW`} />
                 <Row l="Discount rate / life" r={`${fmt.pct(a.discount_rate * 100, 1)} / ${a.lifetime_years} yr`} />

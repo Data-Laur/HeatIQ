@@ -30,7 +30,7 @@ export default function ForecastChart({ history, points, selected, onSelect, tz 
           if (idx != null) onSelect(idx)
         }}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} withHour />} height={36} minTickGap={72} />
+        <XAxis dataKey="t" {...axisProps} tick={<DualTimeTick tz={tz} withHour />} height={48} minTickGap={72} />
         <YAxis width={44} tickFormatter={(v) => fmt.n(v, 1)} domain={['auto', 'auto']} {...axisProps} />
         <Tooltip cursor={{ stroke: 'var(--chart-cursor)' }}
           content={({ active, payload }) => {
@@ -45,7 +45,7 @@ export default function ForecastChart({ history, points, selected, onSelect, tz 
             return <TooltipShell title={<TimePair iso={p.t} tz={tz} compact />} rows={rows} />
           }} />
         {now && <ReferenceLine x={now} stroke="var(--chart-ref)" strokeDasharray="3 3"
-          label={{ value: 'now', fill: 'var(--color-ink-muted)', fontSize: 11, position: 'insideTopRight' }} />}
+          label={{ value: 'now', fill: 'var(--color-ink-muted)', fontSize: 14, position: 'insideTopRight' }} />}
         {selected != null && points[selected] && (
           <ReferenceLine x={points[selected].t} stroke={COLORS.model} strokeOpacity={0.6} />
         )}

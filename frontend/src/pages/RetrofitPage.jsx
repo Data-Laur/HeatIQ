@@ -5,6 +5,7 @@ import { useAsync } from '../hooks/useAsync'
 import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
 import { useViewMode } from '../context/ViewModeContext'
+import { useUnits } from '../context/UnitsContext'
 import { Card, ErrorNote, Kpi, Loading, LocationTag, Notice } from '../components/ui'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { fmt } from '../lib/format'
@@ -24,16 +25,24 @@ const ROLE_LABEL = Object.fromEntries(ROLES.map((r) => [r.id, r.label]))
 export default function RetrofitPage() {
   const { datasetId, summary } = useDataset()
   const { showData } = useViewMode()
-  const [assumptions, setAssumptions] = useState({ network: 'dh4', capture_fraction: 0.7, storage_hours: 2 })
+  const { tempUnit } = useUnits()
+  const [assumptions, setAssumptions] = useState({
+    network: 'dh4', capture_fraction: 0.7, storage_hours: 2, distance_km: 1, setting: 'urban',
+  })
   const [role, setRole] = useState('all')
   const debounced = useDebounced(assumptions, 250)
-  const res = useAsync((signal) => api.retrofit(datasetId, debounced, signal), [datasetId, JSON.stringify(debounced)])
+  // The brief's text is written by the API, so it needs the display unit too.
+  const res = useAsync(
+    (signal) => api.retrofit(datasetId, { ...debounced, temp_unit: tempUnit }, signal),
+    [datasetId, JSON.stringify(debounced), tempUnit],
+  )
   const r = res.data
   const set = (k, v) => setAssumptions((s) => ({ ...s, [k]: v }))
 
   if (res.error && !r) return <ErrorNote error={res.error} />
   if (!r) return <Loading label="Sizing equipment…" />
   const i = r.inputs
+  const d = r.distribution
   const flags = r.watch_outs.filter((f) => role === 'all' || f.role === role || f.role === 'all')
 
   return (
@@ -58,13 +67,13 @@ export default function RetrofitPage() {
       <DatasetWarnings />
 
       <Card title="Heat customer" subtitle="Where the heat goes sets the temperature, and so the equipment">
-        <div className="grid gap-5 md:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_1fr_1fr]">
           <div>
             <label htmlFor="network" className="text-xs text-ink-muted">Network type</label>
             <select id="network" value={assumptions.network} onChange={(e) => set('network', e.target.value)}
               className="select mt-1 w-full rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
               {r.networks.map((n) => (
-                <option key={n.key} value={n.key}>{n.label} · {n.supply_c}/{n.return_c} °C</option>
+                <option key={n.key} value={n.key}>{n.label} · {fmt.c(n.supply_c, 0)} / {fmt.c(n.return_c, 0)}</option>
               ))}
             </select>
             <p className="mt-1 text-xs text-ink-muted">Typical design temperatures. Replace with the customer’s actual figures.</p>
@@ -78,8 +87,8 @@ export default function RetrofitPage() {
 
       <div className={`grid grid-cols-2 gap-3 md:grid-cols-4 ${res.loading ? 'opacity-60' : ''}`}>
         <Kpi label="Recovery capacity" value={fmt.mw(i.p95_source_mw, 1)} hint="95th-percentile captured heat" tone="heat" />
-        <Kpi label="Source temperature" value={fmt.c(i.typical_source_c)} hint={`${fmt.c(i.cold_day_source_c)} on cold days`} />
-        <Kpi label="Heat pump needed" value={fmt.pct(i.pct_hours_needing_lift)} hint={`of hours, to reach ${r.network.supply_c} °C`} />
+        <Kpi label="Heat-source temperature" value={fmt.c(i.typical_source_c)} hint={`${fmt.c(i.cold_day_source_c)} on cold days`} />
+        <Kpi label="Heat pump needed" value={fmt.pct(i.pct_hours_needing_lift)} hint={`of hours, to reach ${fmt.c(r.network.supply_c, 0)}`} />
         <Kpi label="Heat-pump efficiency" value={i.cop_design ? `COP ${fmt.n(i.cop_design, 1)}` : 'not needed'}
           hint={i.cop_cold_day ? `${fmt.n(i.cop_cold_day, 1)} on cold days` : null} tone="model" />
       </div>
@@ -105,6 +114,38 @@ export default function RetrofitPage() {
         </div>
       </Card>
 
+      {/* Getting the heat to the customer: the question heat buyers ask first. */}
+      <Card title="Getting the heat to the customer"
+        subtitle="Pipe cost, heat lost on the way, and what each MWhₜ costs at the customer's building">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Range id="distance" label="Distance to the heat customer" value={assumptions.distance_km} min={0} max={10} step={0.25}
+            show={(v) => `${v} km (${fmt.n(v * 0.621, 1)} mi)`} onChange={(v) => set('distance_km', v)} />
+          <div>
+            <label htmlFor="setting" className="text-xs text-ink-muted">Pipe route through</label>
+            <select id="setting" value={assumptions.setting} onChange={(e) => set('setting', e.target.value)}
+              className="select mt-1 w-full rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+              <option value="urban">Urban streets (paved, dense utilities)</option>
+              <option value="suburban">Suburban (partly paved)</option>
+              <option value="rural">Open ground (unpaved)</option>
+            </select>
+          </div>
+        </div>
+        <div className={`mt-5 grid grid-cols-2 gap-3 md:grid-cols-4 ${res.loading ? 'opacity-60' : ''}`}>
+          <Kpi label="Cost at the building" value={fmt.usdPerMwhT(d.cost_at_building_usd_per_mwh_t)}
+            hint={`plant ${fmt.usdPerMwhT(d.plant_cost_usd_per_mwh_t)} + pipe ${fmt.usdPerMwhT(d.distribution_cost_usd_per_mwh_t)}`} tone="heat" />
+          <Kpi label="Pipe investment" value={fmt.usd(d.pipe_capex_usd)}
+            hint={`~DN${d.pipe_dn} at ${fmt.usd(d.pipe_cost_usd_per_m)}/m of route`} />
+          <Kpi label="Heat lost in the pipe" value={fmt.pct(d.heat_loss_pct, 2)}
+            hint={`${fmt.mwh(d.heat_loss_mwh_t_per_year)} per year`} tone="cool" />
+          <Kpi label="Pumping power" value={`${fmt.mwhE(d.pumping_mwh_e_per_year)}/yr`} hint="to push water both ways" />
+        </div>
+        <p className="mt-3 text-xs text-ink-muted">
+          Pipe costs: {d.assumptions.pipe_cost_source}. These are European benchmarks; US downtown costs are often higher,
+          so replace them with a local quote. Losses assume {d.assumptions.pipe_loss_w_per_mk} W per metre per °C of
+          insulated pipe; pipe paid off over {d.assumptions.pipe_life_years} years at {fmt.pct(d.assumptions.discount_rate * 100)}.
+        </p>
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_1fr]">
         <Card title="Watch-outs" subtitle="Flagged from this dataset, tagged by who owns them"
           action={
@@ -126,7 +167,7 @@ export default function RetrofitPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
                     {f.title}
-                    <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide text-ink-muted">
+                    <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-normal uppercase tracking-wide text-ink-muted">
                       {f.role === 'all' ? 'Everyone' : ROLE_LABEL[f.role]}
                     </span>
                   </div>
