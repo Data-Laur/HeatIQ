@@ -53,7 +53,9 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Mean waste heat" value={fmt.mw(k.mean_waste_heat_mw)} hint={`peak ${fmt.mw(k.peak_waste_heat_mw)}`} tone="heat" />
-        <Kpi label="Mean supply temp" value={fmt.c(k.mean_supply_temp_c)} hint={`threshold ${d.threshold_c} °C`} />
+        {/* "Heat-source" rather than "supply": at liquid-cooled sites like Frontier
+            this is the HOT return coolant, and "supply" there means the cold side. */}
+        <Kpi label="Mean heat-source temp" value={fmt.c(k.mean_supply_temp_c)} hint={`hot coolant · threshold ${d.threshold_c} °C`} />
         <Kpi label={`Hours ≥ ${d.threshold_c} °C`} value={fmt.pct(k.pct_hours_above_threshold, 1)} hint="direct-reuse ready" tone="heat" />
         <Kpi label="Indicative PUE" value={fmt.n(k.indicative_pue, 3)} hint={`capture ratio ${fmt.n(k.capture_ratio)}`} />
       </div>
@@ -70,10 +72,10 @@ export default function DashboardPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card title="Supply temperature vs direct-reuse threshold"
+        <Card title="Heat-source temperature vs direct-reuse threshold"
           subtitle="Above the line, heat can go straight to a heat network. Below it needs a heat pump.">
           {hasTemp ? <ThresholdChart data={d.timeseries} threshold={d.threshold_c} tz={tz} />
-            : <p className="py-16 text-center text-sm text-ink-muted">This dataset has no supply-temperature column.</p>}
+            : <p className="py-16 text-center text-sm text-ink-muted">This dataset has no heat-source temperature column.</p>}
           <div className="mt-5 text-xs font-medium text-ink-muted">Recoverable waste heat (MW)</div>
           <HeatChart data={d.timeseries} tz={tz} />
         </Card>

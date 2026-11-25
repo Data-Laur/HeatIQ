@@ -98,7 +98,7 @@ export default function HeatIQReport({ dataset, scorecard, businessCase }) {
         <Text style={s.h2}>Thermal profile</Text>
         <View style={s.kpis}>
           <Kpi label="Mean waste heat" value={fmt.mw(k.mean_waste_heat_mw)} />
-          <Kpi label="Mean supply temp" value={fmt.c(k.mean_supply_temp_c)} />
+          <Kpi label="Mean heat-source temp" value={fmt.c(k.mean_supply_temp_c)} />
           <Kpi label={`Hours >= ${scorecard.threshold_c} °C`} value={fmt.pct(k.pct_hours_above_threshold, 1)} />
           <Kpi label="Indicative PUE" value={fmt.n(k.indicative_pue, 3)} />
         </View>

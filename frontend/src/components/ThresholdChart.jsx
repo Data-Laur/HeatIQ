@@ -7,7 +7,7 @@ import { fmt } from '../lib/format'
 import TimePair, { AxisTimeNote, DualTimeTick } from './TimePair'
 
 /**
- * Supply temperature over time, split visually at the 30 °C threshold.
+ * Heat-source temperature over time, split visually at the 30 °C threshold.
  *
  * The color split is one SVG <linearGradient> with a HARD stop exactly at the
  * threshold's vertical position: amber above, cyan below. We compute that
@@ -56,7 +56,7 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
                 <TooltipShell
                   title={<TimePair iso={payload[0].payload.t} tz={tz} compact />}
                   rows={[
-                    ['Supply temp', fmt.c(payload[0].payload.supply_temp_c),
+                    ['Heat-source temp', fmt.c(payload[0].payload.supply_temp_c),
                       payload[0].payload.supply_temp_c >= threshold ? COLORS.heat : COLORS.cool],
                     ['vs threshold', `${payload[0].payload.supply_temp_c >= threshold ? '+' : ''}${fmt.n(payload[0].payload.supply_temp_c - threshold, 1)} °C`],
                   ]}

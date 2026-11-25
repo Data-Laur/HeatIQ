@@ -78,7 +78,7 @@ export default function RetrofitPage() {
 
       <div className={`grid grid-cols-2 gap-3 md:grid-cols-4 ${res.loading ? 'opacity-60' : ''}`}>
         <Kpi label="Recovery capacity" value={fmt.mw(i.p95_source_mw, 1)} hint="95th-percentile captured heat" tone="heat" />
-        <Kpi label="Source temperature" value={fmt.c(i.typical_source_c)} hint={`${fmt.c(i.cold_day_source_c)} on cold days`} />
+        <Kpi label="Heat-source temperature" value={fmt.c(i.typical_source_c)} hint={`${fmt.c(i.cold_day_source_c)} on cold days`} />
         <Kpi label="Heat pump needed" value={fmt.pct(i.pct_hours_needing_lift)} hint={`of hours, to reach ${r.network.supply_c} °C`} />
         <Kpi label="Heat-pump efficiency" value={i.cop_design ? `COP ${fmt.n(i.cop_design, 1)}` : 'not needed'}
           hint={i.cop_cold_day ? `${fmt.n(i.cop_cold_day, 1)} on cold days` : null} tone="model" />

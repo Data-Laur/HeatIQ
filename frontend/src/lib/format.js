@@ -44,7 +44,7 @@ export const fmt = {
 export const FEATURE_LABELS = {
   compute_power_mw: 'Compute power',
   accessory_power_mw: 'Accessory power',
-  supply_temp_c: 'Supply temp',
+  supply_temp_c: 'Heat-source temp',
   total_flow_gpm: 'Loop flow',
   month: 'Month',
   hour: 'Hour of day',
