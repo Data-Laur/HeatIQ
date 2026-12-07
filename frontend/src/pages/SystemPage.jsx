@@ -76,8 +76,7 @@ export default function SystemPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">System overview</h1>
         <p className="text-sm text-ink-muted">
-          The full chain from waste heat to end use, and where HeatIQ fits: it doesn’t move heat, it tells you how
-          to recover it, what to build, and what it’s worth.
+          The full chain from waste heat to end use, and where HeatIQ fits.
         </p>
       </div>
 
