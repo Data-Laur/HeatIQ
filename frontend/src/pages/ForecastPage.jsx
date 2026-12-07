@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
-import { Card, ErrorNote, Kpi, Loading, Notice } from '../components/ui'
+import { Card, ErrorNote, Kpi, Loading, MethodsLink, Notice } from '../components/ui'
 import ForecastChart from '../components/ForecastChart'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { ShapImportance, ShapWaterfall } from '../components/ShapCharts'
@@ -176,6 +176,7 @@ export default function ForecastPage() {
             </Card>
             <Card title="Feature importance (SHAP)" subtitle="Mean |SHAP| across the horizon, in MWth">
               <ShapImportance importance={f.importance} />
+              <p className="mt-2 text-xs text-ink-muted"><MethodsLink section="model">How the forecast model works</MethodsLink></p>
             </Card>
           </div>}
         </>

@@ -64,7 +64,7 @@ def post_business_case(
 ) -> dict:
     ds = load_dataset(store, req.dataset_id)
     try:
-        return business_case.compute(ds.df, req.assumptions, settings.threshold_c)
+        return business_case.compute(ds.df, req.assumptions, settings.threshold_c, ds.timezone)
     except (ValueError, KeyError) as e:
         raise HTTPException(422, str(e)) from e
 

@@ -26,33 +26,14 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, Field
 
+from app.analytics import factors
 from app.analytics.business_case import energy_flows
 
-# Annual average grid carbon intensity, gCO2/kWh (lifecycle), year 2024.
-# Source: Ember, via Our World in Data, "Carbon intensity of electricity
-# generation" (ourworldindata.org/grapher/carbon-intensity-electricity);
-# World average from Ember's Global Electricity Review 2025.
-# Country averages hide large regional differences (e.g. US states vary
-# several-fold), so the UI lets users type their own value too.
-GRID_PRESETS: list[dict] = [
-    {"id": "norway", "label": "Norway", "g_per_kwh": 30},
-    {"id": "sweden", "label": "Sweden", "g_per_kwh": 35},
-    {"id": "france", "label": "France", "g_per_kwh": 40},
-    {"id": "germany", "label": "Germany", "g_per_kwh": 336},
-    {"id": "united-states", "label": "United States", "g_per_kwh": 384},
-    {"id": "world", "label": "World average", "g_per_kwh": 473},
-]
-GRID_SOURCE = "Ember via Our World in Data (2024 annual averages); world: Ember 2025 review"
-
-# Best guess of a dataset's grid, from its facility timezone. Only a default:
-# the user can pick another preset or type a value.
-_TZ_TO_PRESET = {
-    "US/Eastern": "united-states",
-    "US/Central": "united-states",
-    "US/Mountain": "united-states",
-    "US/Pacific": "united-states",
-    "Europe/Oslo": "norway",
-}
+# Emission factors live in app/analytics/factors.py (one source of truth,
+# also rendered on the Methods & sources page).
+GRID_PRESETS = factors.GRID_PRESETS
+GRID_SOURCE = factors.GRID_SOURCE
+suggested_preset = factors.suggested_preset
 
 TEMP_OFFSETS_C = list(range(0, 16))  # "what if the coolant ran N degrees hotter?"
 
@@ -61,21 +42,15 @@ class SustainabilityAssumptions(BaseModel):
     capture_fraction: float = Field(0.7, ge=0, le=1)
     heat_pump_cop: float = Field(4.0, ge=1.5, le=8)
     aux_power_fraction: float = Field(0.02, ge=0, le=0.2)
-    # None -> pick a preset from the dataset's location (see _TZ_TO_PRESET).
+    # None -> pick a preset from the dataset's location (factors.suggested_preset).
     grid_g_per_kwh: float | None = Field(None, ge=0, le=1200)
-    # Gas boiler: ~0.20 kg CO2 per kWh of fuel, at ~90% efficiency ->
-    # ~0.20-0.22 t CO2 per MWh of heat delivered. Indicative; edit to the
-    # heat source actually being displaced (oil is higher, a heat network
-    # already fed by heat pumps is far lower).
-    displaced_heat_t_per_mwh: float = Field(0.20, ge=0, le=1)
+    # Gas heating displaced: EPA natural-gas factor at a 90% efficient boiler
+    # (factors.py). Edit to the heat source actually being displaced (oil is
+    # higher; a heat network already fed by heat pumps is far lower).
+    displaced_heat_t_per_mwh: float = Field(factors.GAS_T_CO2_PER_MWH_TH, ge=0, le=1)
     # Assumption for the "homes heated" comparison only. Varies a lot with
     # climate and building stock, so it's exposed for editing.
     home_heat_mwh_per_year: float = Field(10.0, gt=0, le=100)
-
-
-def suggested_preset(tz: str) -> dict:
-    pid = _TZ_TO_PRESET.get(tz, "world")
-    return next(p for p in GRID_PRESETS if p["id"] == pid)
 
 
 def _r(x: float | None, d: int = 1) -> float | None:

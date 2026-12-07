@@ -6,7 +6,7 @@ import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
 import { useViewMode } from '../context/ViewModeContext'
 import { useUnits } from '../context/UnitsContext'
-import { Card, ErrorNote, Kpi, Loading, LocationTag, Notice } from '../components/ui'
+import { Card, ErrorNote, Kpi, Loading, LocationTag, MethodsLink, Notice } from '../components/ui'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { fmt } from '../lib/format'
 
@@ -143,6 +143,7 @@ export default function RetrofitPage() {
           Pipe costs: {d.assumptions.pipe_cost_source}. These are European benchmarks; US downtown costs are often higher,
           so replace them with a local quote. Losses assume {d.assumptions.pipe_loss_w_per_mk} W per metre per °C of
           insulated pipe; pipe paid off over {d.assumptions.pipe_life_years} years at {fmt.pct(d.assumptions.discount_rate * 100)}.
+          {' '}<MethodsLink section="costs" />
         </p>
       </Card>
 

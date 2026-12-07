@@ -6,7 +6,7 @@ import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
 import { useViewMode } from '../context/ViewModeContext'
 import { useUnits } from '../context/UnitsContext'
-import { Card, ErrorNote, Kpi, Loading, LocationTag, TooltipShell } from '../components/ui'
+import { Card, ErrorNote, Kpi, Loading, LocationTag, MethodsLink, TooltipShell } from '../components/ui'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 import { fmt } from '../lib/format'
@@ -157,6 +157,7 @@ export default function SustainabilityPage() {
             <div><dt className="font-medium text-ink">Grid carbon intensity</dt>
               <dd className="text-ink-muted">{r.grid.source}. Country averages; regional grids can differ several-fold.</dd></div>
           </dl>
+          <p className="mt-3 text-xs text-ink-muted">All factors, standards and defaults: <MethodsLink section="emissions" />.</p>
           {r.annualization_factor > 1.2 && (
             <p className="mt-3 text-xs text-ink-muted">Annualized from {fmt.n(8760 / r.annualization_factor, 0)} hours of data.</p>
           )}

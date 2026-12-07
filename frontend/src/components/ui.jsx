@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 // Small presentational building blocks shared by every page. Keeping these
 // dumb (props in, JSX out, no data fetching) makes them trivial to reuse.
 import { AlertTriangle, BadgeCheck, FlaskConical, Loader2, MapPin } from 'lucide-react'
@@ -62,6 +63,16 @@ export function Notice({ children, tone = 'warn' }) {
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <div>{children}</div>
     </div>
+  )
+}
+
+/** Link to a section of the Methods & sources page, for footnotes. */
+export function MethodsLink({ section = '', children = 'Methods & sources' }) {
+  return (
+    <Link to={`/methods${section ? `#${section}` : ''}`}
+      className="text-cool underline decoration-cool/40 underline-offset-2 hover:decoration-cool">
+      {children}
+    </Link>
   )
 }
 

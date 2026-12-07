@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Flame, Moon, Sun } from 'lucide-react'
 import { useDataset } from '../context/DatasetContext'
+import { MethodsLink } from './ui'
 import { VIEW_MODES, useViewMode } from '../context/ViewModeContext'
 import { useTheme } from '../context/ThemeContext'
 import { useUnits } from '../context/UnitsContext'
@@ -96,6 +97,10 @@ export default function Layout() {
         </nav>
       </header>
       <Outlet />
+      <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-5 text-xs text-ink-muted">
+        <span>HeatIQ: screening-level analysis for data center heat recovery.</span>
+        <MethodsLink />
+      </footer>
     </div>
   )
 }

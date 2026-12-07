@@ -1,5 +1,5 @@
 import { Building2, BrainCircuit, CircleDollarSign, Container, Factory, Fan, Gauge, Route, Server, ShowerHead, Waves } from 'lucide-react'
-import { Card } from '../components/ui'
+import { Card, MethodsLink } from '../components/ui'
 import { useUnits } from '../context/UnitsContext'
 import { fmt } from '../lib/format'
 
@@ -179,6 +179,7 @@ export default function SystemPage() {
           CO₂ method: delivered heat replaces gas heating at {EXAMPLE.gasTPerMwhTh} metric tons per MWhth (EPA natural-gas
           factor, 90% efficient boiler), minus pumping electricity at New England’s 2023 grid rate of {EXAMPLE.gridLbPerMwhE} lb
           CO₂/MWhe (ISO New England air emissions report, generation plus imports). The same method as the Sustainability page.
+          {' '}<MethodsLink section="emissions" />
         </p>
       </Card>
     </div>
