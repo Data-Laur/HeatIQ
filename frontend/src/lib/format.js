@@ -15,8 +15,9 @@ export const toTempUnit = (c) => (c == null ? c : tempUnit === 'F' ? (c * 9) / 5
 
 // Energy units: heat and electricity are different products with different
 // prices and carbon, so they're labelled apart, as engineers do:
-//   MWhₜ = megawatt-hours of heat (thermal)   MWhₑ = of electricity
-export const UNIT = { mwT: 'MWₜ', mwhT: 'MWhₜ', mwE: 'MWₑ', mwhE: 'MWhₑ' }
+//   MWhth = megawatt-hours of heat (thermal)   MWhe = of electricity
+// Plain letters (not subscripts) so they render in every font and in the PDF.
+export const UNIT = { mwT: 'MWth', mwhT: 'MWhth', mwE: 'MWe', mwhE: 'MWhe' }
 
 const compactUSD = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,

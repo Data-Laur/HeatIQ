@@ -50,8 +50,8 @@ function niceAxis(values) {
 const SLIDERS = [
   { key: 'capture_fraction', label: 'Heat captured', step: 0.01, show: (v) => fmt.pct(v * 100) },
   { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
-  { key: 'displaced_heat_t_per_mwh', label: 'CO₂ of heat displaced', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₜ` },
-  { key: 'home_heat_mwh_per_year', label: 'Heat per home', step: 0.5, show: (v) => `${fmt.n(v, 1)} MWhₜ/yr` },
+  { key: 'displaced_heat_t_per_mwh', label: 'CO₂ of heat displaced', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhth` },
+  { key: 'home_heat_mwh_per_year', label: 'Heat per home', step: 0.5, show: (v) => `${fmt.n(v, 1)} MWhth/yr` },
 ]
 
 export default function SustainabilityPage() {
@@ -97,7 +97,7 @@ export default function SustainabilityPage() {
           hint={c.pct_of_footprint_offset != null ? `offsets ${fmt.pct(c.pct_of_footprint_offset)} of the footprint` : null} />
         <Kpi label="Energy reused" value={fmt.pct(e.erf * 100)}
           hint={showData ? `ERF ${fmt.n(e.erf, 3)}` : 'of all facility energy'} tone="heat" />
-        <Kpi label="Homes heated" value={fmt.n(c.homes_heated, 0)} hint={`at ${fmt.n(value('home_heat_mwh_per_year'), 1)} MWhₜ each`} />
+        <Kpi label="Homes heated" value={fmt.n(c.homes_heated, 0)} hint={`at ${fmt.n(value('home_heat_mwh_per_year'), 1)} MWhth each`} />
         {showData
           ? <Kpi label="ERE vs PUE" value={`${fmt.n(e.ere, 2)} vs ${fmt.n(e.pue, 2)}`} hint="lower ERE = more energy reused" tone="model" />
           : <Kpi label="Facility footprint" value={`${t(c.facility_t)}/yr`} hint={`on a ${fmt.n(r.grid.g_per_kwh, 0)} g/kWh grid`} />}

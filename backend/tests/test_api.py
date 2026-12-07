@@ -167,3 +167,18 @@ def test_sample_locations(client):
     items = {d["id"]: d for d in client.get("/api/datasets").json()}
     assert items["frontier"]["location"] == "Oak Ridge, Tennessee"
     assert items["synthetic-small"]["location"] is None
+
+
+def test_forecast_shap_waterfall_adds_up(client):
+    """Every hour: base value + all contributions == the forecast.
+
+    This is the property the SHAP waterfall chart draws. A stakeholder asked
+    whether it really adds up; this test is the standing answer.
+    """
+    r = client.post("/api/forecast", json={"dataset_id": "synthetic-small", "horizon_hours": 48})
+    body = r.json()
+    base = body["base_value_mw"]
+    for p in body["points"]:
+        total = base + sum(v for v in p["shap"].values() if v is not None)
+        # Values are rounded to 3-4 decimals in the response.
+        assert abs(total - p["predicted_mw"]) < 0.005, p["t"]

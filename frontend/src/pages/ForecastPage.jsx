@@ -7,6 +7,7 @@ import { Card, ErrorNote, Kpi, Loading, Notice } from '../components/ui'
 import ForecastChart from '../components/ForecastChart'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { ShapImportance, ShapWaterfall } from '../components/ShapCharts'
+import { shapArithmetic } from '../lib/shap'
 import { FEATURE_LABELS, fmt } from '../lib/format'
 import TimePair from '../components/TimePair'
 import { useViewMode } from '../context/ViewModeContext'
@@ -165,12 +166,15 @@ export default function ForecastPage() {
                 <TimePair iso={point.t} tz={tz} />
               </div>
               <ShapWaterfall point={point} baseValue={f.base_value_mw} />
+              {/* The same sum in words: every input together makes up the gap
+                  from the average hour, not any one pair of them. */}
+              <p className="mt-2 text-sm text-ink">{shapArithmetic(point, f.base_value_mw)}</p>
               <div className="mt-2 flex gap-4 text-xs text-ink-muted">
                 <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-heat" />Raises waste heat</span>
                 <span className="flex items-center gap-1.5"><span className="h-2 w-3 rounded-sm bg-cool" />Lowers waste heat</span>
               </div>
             </Card>
-            <Card title="Feature importance (SHAP)" subtitle="Mean |SHAP| across the horizon, in MWₜ">
+            <Card title="Feature importance (SHAP)" subtitle="Mean |SHAP| across the horizon, in MWth">
               <ShapImportance importance={f.importance} />
             </Card>
           </div>}

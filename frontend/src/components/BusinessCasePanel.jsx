@@ -13,16 +13,19 @@ import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 // model), so frontend and backend validation can never disagree.
 const SLIDERS = [
   { key: 'capture_fraction', label: 'Heat capture', step: 0.01, show: (v) => fmt.pct(v * 100) },
-  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWhₜ` },
-  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWhₑ` },
-  { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
+  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWhth` },
+  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWhe` },
+  { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1),
+    help: 'Units of heat delivered per unit of compressor electricity. Pumping energy is counted separately.' },
   { key: 'capex_usd_per_kw', label: 'Capex per kW', step: 10, show: (v) => `$${v}/kW` },
   { key: 'discount_rate', label: 'Discount rate', step: 0.005, show: (v) => fmt.pct(v * 100, 1) },
   { key: 'lifetime_years', label: 'Project life', step: 1, show: (v) => `${v} yr` },
   { key: 'opex_pct_of_capex', label: 'O&M (% capex/yr)', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
-  { key: 'aux_power_fraction', label: 'Pumping energy', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
-  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₜ`, advanced: true },
-  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₑ`, advanced: true },
+  { key: 'aux_power_fraction', label: 'Pumping energy', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true,
+    help: 'Electricity for the circulation pumps that move water through the heat exchanger and pipes, as a share of '
+      + 'recovered heat. Separate from the heat-pump COP, which covers only the compressor. Both count in electricity used.' },
+  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhth`, advanced: true },
+  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhe`, advanced: true },
 ]
 
 function Slider({ spec, bounds, value, onChange }) {
@@ -34,7 +37,11 @@ function Slider({ spec, bounds, value, onChange }) {
         <span className="font-medium tabular-nums text-ink">{spec.show(value)}</span>
       </div>
       <input id={id} type="range" className="mt-1 w-full" min={bounds.minimum} max={bounds.maximum}
-        step={spec.step} value={value} onChange={(e) => onChange(spec.key, Number(e.target.value))} />
+        step={spec.step} value={value} onChange={(e) => onChange(spec.key, Number(e.target.value))}
+        aria-describedby={spec.help ? `${id}-help` : undefined} />
+      {/* Help text is on the page, not in a hover tooltip: people watching a
+          screen-share can't see tooltips, and touch screens can't hover. */}
+      {spec.help && <p id={`${id}-help`} className="mt-1 text-xs text-ink-muted">{spec.help}</p>}
     </div>
   )
 }
@@ -127,7 +134,7 @@ export default function BusinessCasePanel({ datasetId, onResult }) {
             </ResponsiveContainer>
             <p className="mt-2 text-xs text-ink-muted">
               {fmt.mwh(r.annual_heat_delivered_mwh)}/yr delivered · {fmt.pct(r.pct_hours_direct)} of hours direct-use ·
-              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MWₜ (P95).
+              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MWth (P95).
               {r.annualization_factor > 1.2 && ` Annualized from ${fmt.n(8760 / r.annualization_factor, 0)} h of data; seasonal bias possible.`}
             </p>
           </>
