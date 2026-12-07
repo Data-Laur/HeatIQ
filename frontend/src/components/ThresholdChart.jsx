@@ -103,11 +103,18 @@ export default function ThresholdChart({ data, threshold, tz = 'UTC' }) {
             stroke={COLORS.ink}
             strokeDasharray="6 4"
             strokeOpacity={0.7}
-            label={{ value: `${fmt.c(threshold, 0)} direct-reuse threshold`, position: 'insideTopLeft', fill: COLORS.ink, fontSize: 14 }}
+            // No in-chart label: text drawn over a dense line is hard to read.
+            // The dashed line is explained in the legend below instead.
           />
         </AreaChart>
       </ResponsiveContainer>
       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
+        <span className="flex items-center gap-1.5">
+          <svg width="20" height="8" aria-hidden="true">
+            <line x1="0" y1="4" x2="20" y2="4" stroke="currentColor" strokeWidth="2" strokeDasharray="6 4" />
+          </svg>
+          {fmt.c(threshold, 0)} direct-reuse threshold
+        </span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-heat" />At or above {fmt.c(threshold, 0)}: direct reuse</span>
         <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-cool" />Below: needs heat-pump lift</span>
         <AxisTimeNote tz={tz} />
