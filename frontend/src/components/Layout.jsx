@@ -9,6 +9,7 @@ import { useUnits } from '../context/UnitsContext'
 const links = [
   { to: '/', label: 'Upload' },
   { to: '/dashboard', label: 'Dashboard' },
+  { to: '/system', label: 'System' },
   { to: '/forecast', label: 'Forecast' },
   { to: '/sustainability', label: 'Sustainability' },
   { to: '/retrofit', label: 'Retrofit' },
@@ -50,7 +51,7 @@ export default function Layout() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end
                 className={({ isActive }) =>
-                  `rounded-lg px-2.5 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                  `rounded-lg px-2 py-1.5 text-sm transition-colors ${isActive ? 'bg-ink/10 text-ink' : 'text-ink-muted hover:text-ink'}`}>
                 {l.label}
               </NavLink>
             ))}
@@ -82,7 +83,7 @@ export default function Layout() {
                 onto two rows, and the dropdown's contents make its purpose obvious. */}
             <span className="sr-only 2xl:not-sr-only">Dataset</span>
             <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)}
-              className="select max-w-[17rem] rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
+              className="select max-w-[13rem] rounded-lg border border-ink/10 bg-surface/80 py-1.5 pl-3 text-sm text-ink">
               {available.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}{d.simulated ? ' (simulated)' : ''}
