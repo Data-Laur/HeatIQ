@@ -6,7 +6,7 @@ import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
 import { useViewMode } from '../context/ViewModeContext'
 import { useUnits } from '../context/UnitsContext'
-import { Card, ErrorNote, Kpi, Loading, LocationTag, Notice } from '../components/ui'
+import { Card, ErrorNote, Kpi, Loading, LocationTag, MethodsLink, Notice } from '../components/ui'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { fmt } from '../lib/format'
 
@@ -116,7 +116,7 @@ export default function RetrofitPage() {
 
       {/* Getting the heat to the customer: the question heat buyers ask first. */}
       <Card title="Getting the heat to the customer"
-        subtitle="Pipe cost, heat lost on the way, and what each MWhₜ costs at the customer's building">
+        subtitle="Pipe cost, heat lost on the way, and what each MWhth costs at the customer's building">
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Range id="distance" label="Distance to the heat customer" value={assumptions.distance_km} min={0} max={10} step={0.25}
             show={(v) => `${v} km (${fmt.n(v * 0.621, 1)} mi)`} onChange={(v) => set('distance_km', v)} />
@@ -137,12 +137,13 @@ export default function RetrofitPage() {
             hint={`~DN${d.pipe_dn} at ${fmt.usd(d.pipe_cost_usd_per_m)}/m of route`} />
           <Kpi label="Heat lost in the pipe" value={fmt.pct(d.heat_loss_pct, 2)}
             hint={`${fmt.mwh(d.heat_loss_mwh_t_per_year)} per year`} tone="cool" />
-          <Kpi label="Pumping power" value={`${fmt.mwhE(d.pumping_mwh_e_per_year)}/yr`} hint="to push water both ways" />
+          <Kpi label="Pumping power" value={`${fmt.mwhE(d.pumping_mwh_e_per_year)}/yr`} hint="circulation pumps, separate from heat-pump COP" />
         </div>
         <p className="mt-3 text-xs text-ink-muted">
           Pipe costs: {d.assumptions.pipe_cost_source}. These are European benchmarks; US downtown costs are often higher,
           so replace them with a local quote. Losses assume {d.assumptions.pipe_loss_w_per_mk} W per metre per °C of
           insulated pipe; pipe paid off over {d.assumptions.pipe_life_years} years at {fmt.pct(d.assumptions.discount_rate * 100)}.
+          {' '}<MethodsLink section="costs" />
         </p>
       </Card>
 

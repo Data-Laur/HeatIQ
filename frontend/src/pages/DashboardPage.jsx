@@ -78,7 +78,7 @@ export default function DashboardPage() {
           subtitle="Above the line, heat can go straight to a heat network. Below it needs a heat pump.">
           {hasTemp ? <ThresholdChart data={d.timeseries} threshold={d.threshold_c} tz={tz} />
             : <p className="py-16 text-center text-sm text-ink-muted">This dataset has no heat-source temperature column.</p>}
-          <div className="mt-5 text-xs font-medium text-ink-muted">Recoverable waste heat (MWₜ)</div>
+          <div className="mt-5 text-xs font-medium text-ink-muted">Recoverable waste heat (MWth)</div>
           <HeatChart data={d.timeseries} tz={tz} />
         </Card>
 

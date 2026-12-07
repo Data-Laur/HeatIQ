@@ -84,6 +84,7 @@ export const api = {
   dataset: (id) => request(`/api/datasets/${encodeURIComponent(id)}`),
   timezones: () => request('/api/timezones'),
   config: () => request('/api/config'),
+  methods: () => request('/api/methods'),
   sustainabilityDefaults: () => request('/api/sustainability/defaults'),
   retrofit: (datasetId, assumptions, signal) =>
     request('/api/retrofit', { method: 'POST', body: { dataset_id: datasetId, assumptions }, signal }),

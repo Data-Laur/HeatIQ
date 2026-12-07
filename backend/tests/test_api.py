@@ -1,5 +1,7 @@
 import io
 
+import pytest
+
 from app.data import synthetic
 
 
@@ -167,3 +169,36 @@ def test_sample_locations(client):
     items = {d["id"]: d for d in client.get("/api/datasets").json()}
     assert items["frontier"]["location"] == "Oak Ridge, Tennessee"
     assert items["synthetic-small"]["location"] is None
+
+
+def test_forecast_shap_waterfall_adds_up(client):
+    """Every hour: base value + all contributions == the forecast.
+
+    This is the property the SHAP waterfall chart draws. A stakeholder asked
+    whether it really adds up; this test is the standing answer.
+    """
+    r = client.post("/api/forecast", json={"dataset_id": "synthetic-small", "horizon_hours": 48})
+    body = r.json()
+    base = body["base_value_mw"]
+    for p in body["points"]:
+        total = base + sum(v for v in p["shap"].values() if v is not None)
+        # Values are rounded to 3-4 decimals in the response.
+        assert abs(total - p["predicted_mw"]) < 0.005, p["t"]
+
+
+def test_methods_lists_the_factors_the_maths_uses(client):
+    m = client.get("/api/methods").json()
+    gas = m["emission_factors"]["natural_gas"]
+    # The derived factor matches its stated inputs: 53.06 kg/MMBtu x 3.412 / 0.90
+    assert gas["t_co2_per_mwh_th"] == pytest.approx(53.06 * 3.412 / 0.90 / 1000, abs=0.01)
+    assert m["business_case_defaults"]["displaced_heat_tco2_per_mwh"] == gas["t_co2_per_mwh_th"]
+    assert sum(m["scorecard_weights"].values()) == pytest.approx(1.0)
+    assert m["model"]["r2"] is not None
+
+
+def test_business_case_and_sustainability_report_the_same_co2(client):
+    """Both pages must agree: same gas factor, same location-based grid."""
+    b = client.post("/api/business-case", json={"dataset_id": "frontier"}).json()
+    s = client.post("/api/sustainability", json={"dataset_id": "frontier"}).json()
+    assert b["assumptions"]["grid_tco2_per_mwh"] == pytest.approx(s["grid"]["g_per_kwh"] / 1000)
+    assert b["annual_co2_avoided_t"] == pytest.approx(s["carbon"]["net_avoided_t"], abs=1)

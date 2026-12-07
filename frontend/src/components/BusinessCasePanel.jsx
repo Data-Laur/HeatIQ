@@ -5,7 +5,7 @@ import { api } from '../api/client'
 import { useAsync } from '../hooks/useAsync'
 import { useDebounced } from '../hooks/useDebounced'
 import { fmt } from '../lib/format'
-import { ErrorNote, Kpi, Loading, TooltipShell } from './ui'
+import { ErrorNote, Kpi, Loading, MethodsLink, TooltipShell } from './ui'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 
 // Presentation-only metadata. Bounds and defaults are NOT here: they come
@@ -13,17 +13,28 @@ import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 // model), so frontend and backend validation can never disagree.
 const SLIDERS = [
   { key: 'capture_fraction', label: 'Heat capture', step: 0.01, show: (v) => fmt.pct(v * 100) },
-  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWhₜ` },
-  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWhₑ` },
-  { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
+  { key: 'heat_price_usd_per_mwh', label: 'Heat sale price', step: 1, show: (v) => `$${v}/MWhth` },
+  { key: 'electricity_price_usd_per_mwh', label: 'Electricity price', step: 1, show: (v) => `$${v}/MWhe` },
+  { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1),
+    help: 'Units of heat delivered per unit of compressor electricity. Pumping energy is counted separately.' },
   { key: 'capex_usd_per_kw', label: 'Capex per kW', step: 10, show: (v) => `$${v}/kW` },
   { key: 'discount_rate', label: 'Discount rate', step: 0.005, show: (v) => fmt.pct(v * 100, 1) },
   { key: 'lifetime_years', label: 'Project life', step: 1, show: (v) => `${v} yr` },
   { key: 'opex_pct_of_capex', label: 'O&M (% capex/yr)', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
-  { key: 'aux_power_fraction', label: 'Pumping energy', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true },
-  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₜ`, advanced: true },
-  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₑ`, advanced: true },
+  { key: 'aux_power_fraction', label: 'Pumping energy', step: 0.005, show: (v) => fmt.pct(v * 100, 1), advanced: true,
+    help: 'Electricity for the circulation pumps that move water through the heat exchanger and pipes, as a share of '
+      + 'recovered heat. Separate from the heat-pump COP, which covers only the compressor. Both count in electricity used.' },
+  { key: 'displaced_heat_tco2_per_mwh', label: 'Displaced heat CO₂', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhth`, advanced: true },
+  { key: 'grid_tco2_per_mwh', label: 'Grid CO₂', step: 0.001, show: (v) => `${fmt.n(v, 3)} metric tons/MWhe`, advanced: true,
+    help: 'Starts at the grid for the facility’s location (Ember 2024 annual average), the same as the Sustainability page.' },
 ]
+
+/** Slider limits from the API's JSON schema. An optional field (number or
+ *  null, e.g. the grid factor, whose default comes from the site's location)
+ *  keeps its limits inside `anyOf`, so look there too. */
+function numericBounds(prop) {
+  return prop?.anyOf?.find((t) => t.type === 'number') ?? prop ?? {}
+}
 
 function Slider({ spec, bounds, value, onChange }) {
   const id = `slider-${spec.key}`
@@ -33,8 +44,12 @@ function Slider({ spec, bounds, value, onChange }) {
         <label htmlFor={id} className="text-ink-muted">{spec.label}</label>
         <span className="font-medium tabular-nums text-ink">{spec.show(value)}</span>
       </div>
-      <input id={id} type="range" className="mt-1 w-full" min={bounds.minimum} max={bounds.maximum}
-        step={spec.step} value={value} onChange={(e) => onChange(spec.key, Number(e.target.value))} />
+      <input id={id} type="range" className="mt-1 w-full" min={numericBounds(bounds).minimum} max={numericBounds(bounds).maximum}
+        step={spec.step} value={value} onChange={(e) => onChange(spec.key, Number(e.target.value))}
+        aria-describedby={spec.help ? `${id}-help` : undefined} />
+      {/* Help text is on the page, not in a hover tooltip: people watching a
+          screen-share can't see tooltips, and touch screens can't hover. */}
+      {spec.help && <p id={`${id}-help`} className="mt-1 text-xs text-ink-muted">{spec.help}</p>}
     </div>
   )
 }
@@ -51,18 +66,22 @@ export default function BusinessCasePanel({ datasetId, onResult }) {
   // into state avoids a "sync state in an effect" render loop.
   const [overrides, setOverrides] = useState({})
   const [showAdvanced, setShowAdvanced] = useState(false)
-  const values = useMemo(() => {
-    if (!defaults.data) return null
-    const props = defaults.data.properties
-    return { ...Object.fromEntries(Object.keys(props).map((k) => [k, props[k].default])), ...overrides }
-  }, [defaults.data, overrides])
-
-  const debounced = useDebounced(values, 250)
+  // Only the moved sliders are SENT. The server fills the rest, including
+  // defaults that depend on the site (the grid's CO2 is picked from the
+  // facility's location), and returns what it used in `assumptions`.
+  const debounced = useDebounced(overrides, 250)
   const result = useAsync(
     (signal) => api.businessCase(datasetId, debounced, signal),
     [datasetId, JSON.stringify(debounced)],
-    { enabled: !!debounced },
   )
+  // What each slider SHOWS: your change, else what the server used, else the
+  // schema default (before the first answer arrives).
+  const values = useMemo(() => {
+    if (!defaults.data) return null
+    const props = defaults.data.properties
+    const schemaDefaults = Object.fromEntries(Object.keys(props).map((k) => [k, props[k].default ?? 0]))
+    return { ...schemaDefaults, ...(result.data?.assumptions ?? {}), ...overrides }
+  }, [defaults.data, result.data, overrides])
   useEffect(() => {
     if (result.data) onResult?.(result.data)
   }, [result.data, onResult])
@@ -127,7 +146,7 @@ export default function BusinessCasePanel({ datasetId, onResult }) {
             </ResponsiveContainer>
             <p className="mt-2 text-xs text-ink-muted">
               {fmt.mwh(r.annual_heat_delivered_mwh)}/yr delivered · {fmt.pct(r.pct_hours_direct)} of hours direct-use ·
-              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MWₜ (P95).
+              sized for {fmt.n(r.recovery_capacity_kw / 1000, 2)} MWth (P95).{' '}<MethodsLink section="costs">How this is calculated</MethodsLink>
               {r.annualization_factor > 1.2 && ` Annualized from ${fmt.n(8760 / r.annualization_factor, 0)} h of data; seasonal bias possible.`}
             </p>
           </>

@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, Field
 
+from app.analytics import factors
 from app.data import schema
 
 HOURS_PER_YEAR = 8760
@@ -43,9 +44,12 @@ class Assumptions(BaseModel):
     )
     discount_rate: float = Field(0.07, ge=0, le=0.3)
     lifetime_years: int = Field(15, ge=1, le=40)
-    # Natural-gas boiler heat ~0.20 tCO2/MWh_th; US grid average ~0.37 tCO2/MWh_e.
-    displaced_heat_tco2_per_mwh: float = Field(0.20, ge=0, le=1)
-    grid_tco2_per_mwh: float = Field(0.37, ge=0, le=1.5)
+    # CO2 factors come from app/analytics/factors.py, shared with the
+    # Sustainability page, so both pages report the same CO2.
+    displaced_heat_tco2_per_mwh: float = Field(factors.GAS_T_CO2_PER_MWH_TH, ge=0, le=1)
+    # None -> the facility location's grid (same preset the Sustainability
+    # page picks). Metric tons CO2 per MWh of electricity.
+    grid_tco2_per_mwh: float | None = Field(None, ge=0, le=1.5)
 
 
 def capital_recovery_factor(rate: float, years: int) -> float:
@@ -104,7 +108,10 @@ def energy_flows(
     }
 
 
-def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
+def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float, tz: str = "UTC") -> dict:
+    grid = factors.suggested_preset(tz)
+    if a.grid_tco2_per_mwh is None:
+        a = a.model_copy(update={"grid_tco2_per_mwh": grid["g_per_kwh"] / 1000})
     flows_ = energy_flows(
         df, a.capture_fraction, a.heat_pump_cop, a.aux_power_fraction, threshold_c
     )
@@ -139,6 +146,7 @@ def compute(df: pd.DataFrame, a: Assumptions, threshold_c: float) -> dict:
 
     return {
         "assumptions": a.model_dump(),
+        "grid_suggested": grid,
         "annualization_factor": round(factor, 3),
         "pct_hours_direct": round(100 * direct_share, 1),
         "annual_heat_delivered_mwh": round(delivered, 0),

@@ -6,7 +6,7 @@ import { useDebounced } from '../hooks/useDebounced'
 import { useDataset } from '../context/DatasetContext'
 import { useViewMode } from '../context/ViewModeContext'
 import { useUnits } from '../context/UnitsContext'
-import { Card, ErrorNote, Kpi, Loading, LocationTag, TooltipShell } from '../components/ui'
+import { Card, ErrorNote, Kpi, Loading, LocationTag, MethodsLink, TooltipShell } from '../components/ui'
 import DatasetWarnings from '../components/DatasetWarnings'
 import { COLORS, axisProps, gridProps } from '../lib/chartTheme'
 import { fmt } from '../lib/format'
@@ -50,8 +50,8 @@ function niceAxis(values) {
 const SLIDERS = [
   { key: 'capture_fraction', label: 'Heat captured', step: 0.01, show: (v) => fmt.pct(v * 100) },
   { key: 'heat_pump_cop', label: 'Heat-pump COP', step: 0.1, show: (v) => fmt.n(v, 1) },
-  { key: 'displaced_heat_t_per_mwh', label: 'CO₂ of heat displaced', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhₜ` },
-  { key: 'home_heat_mwh_per_year', label: 'Heat per home', step: 0.5, show: (v) => `${fmt.n(v, 1)} MWhₜ/yr` },
+  { key: 'displaced_heat_t_per_mwh', label: 'CO₂ of heat displaced', step: 0.01, show: (v) => `${fmt.n(v)} metric tons/MWhth` },
+  { key: 'home_heat_mwh_per_year', label: 'Heat per home', step: 0.5, show: (v) => `${fmt.n(v, 1)} MWhth/yr` },
 ]
 
 export default function SustainabilityPage() {
@@ -97,7 +97,7 @@ export default function SustainabilityPage() {
           hint={c.pct_of_footprint_offset != null ? `offsets ${fmt.pct(c.pct_of_footprint_offset)} of the footprint` : null} />
         <Kpi label="Energy reused" value={fmt.pct(e.erf * 100)}
           hint={showData ? `ERF ${fmt.n(e.erf, 3)}` : 'of all facility energy'} tone="heat" />
-        <Kpi label="Homes heated" value={fmt.n(c.homes_heated, 0)} hint={`at ${fmt.n(value('home_heat_mwh_per_year'), 1)} MWhₜ each`} />
+        <Kpi label="Homes heated" value={fmt.n(c.homes_heated, 0)} hint={`at ${fmt.n(value('home_heat_mwh_per_year'), 1)} MWhth each`} />
         {showData
           ? <Kpi label="ERE vs PUE" value={`${fmt.n(e.ere, 2)} vs ${fmt.n(e.pue, 2)}`} hint="lower ERE = more energy reused" tone="model" />
           : <Kpi label="Facility footprint" value={`${t(c.facility_t)}/yr`} hint={`on a ${fmt.n(r.grid.g_per_kwh, 0)} g/kWh grid`} />}
@@ -157,6 +157,7 @@ export default function SustainabilityPage() {
             <div><dt className="font-medium text-ink">Grid carbon intensity</dt>
               <dd className="text-ink-muted">{r.grid.source}. Country averages; regional grids can differ several-fold.</dd></div>
           </dl>
+          <p className="mt-3 text-xs text-ink-muted">All factors, standards and defaults: <MethodsLink section="emissions" />.</p>
           {r.annualization_factor > 1.2 && (
             <p className="mt-3 text-xs text-ink-muted">Annualized from {fmt.n(8760 / r.annualization_factor, 0)} hours of data.</p>
           )}

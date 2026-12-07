@@ -38,7 +38,7 @@ const s = StyleSheet.create({
 })
 
 // The PDF's built-in Helvetica only covers Latin-1, so the subscript unit
-// letters used in the app (MWhₜ, MWhₑ, CO₂) would print as garbage. Spell
+// letters used in the app (MWhth, MWhe, CO₂) would print as garbage. Spell
 // them out here instead: MWh(t), MWh(e), CO2.
 const ascii = (v) =>
   typeof v === 'string' ? v.replace(/ₜ/g, '(t)').replace(/ₑ/g, '(e)').replace(/₂/g, '2') : v

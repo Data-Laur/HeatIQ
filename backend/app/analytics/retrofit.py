@@ -263,7 +263,7 @@ def compute(
     equipment = [
         {
             "item": "Heat exchanger (plate)",
-            "size": f"{_n(p95_source, 1)} MWₜ",
+            "size": f"{_n(p95_source, 1)} MWth",
             "detail": f"Isolates the data center loop from the heat network. Delivers about "
             f"{_temp(t50 - HX_APPROACH_K, u) if t50 is not None else '?'} typical "
             f"({_dtemp(HX_APPROACH_K, u, 0)} approach).",
@@ -275,8 +275,8 @@ def compute(
         equipment.append(
             {
                 "item": "Heat pump",
-                "size": f"{_n(out_kw / 1000, 1)} MWₜ heat out, "
-                f"{_n(hp_elec_kw / 1000, 1)} MWₑ electrical",
+                "size": f"{_n(out_kw / 1000, 1)} MWth heat out, "
+                f"{_n(hp_elec_kw / 1000, 1)} MWe electrical",
                 "detail": f"Lifts heat to {_temp(net['supply_c'], u, 0)}. "
                 f"Estimated COP {_n(cop_design, 1)} at "
                 f"typical source temperature, {_n(cop_worst, 1)} on cold days. "
@@ -320,7 +320,7 @@ def compute(
         },
         {
             "item": "Thermal storage (buffer tank)",
-            "size": f"{_n(storage_m3, 0)} m³ ({_n(storage_mwh, 1)} MWhₜ)",
+            "size": f"{_n(storage_m3, 0)} m³ ({_n(storage_mwh, 1)} MWhth)",
             "detail": f"{a.storage_hours:g} h of average output. Smooths load swings and lets the "
             "heat pump run steadily.",
             "role": "engineering",
